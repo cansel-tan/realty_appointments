@@ -1,6 +1,25 @@
-# realty-appointments
+# Realty Appointments
 
-This template should help get you started developing with Vue 3 in Vite.
+A Vue 3 + TypeScript application for managing real estate appointments with Airtable integration.
+
+## Environment Setup
+
+1. Copy the environment template:
+   ```sh
+   cp .env.example .env
+   ```
+
+2. Fill in your Airtable credentials in `.env`:
+   ```
+   VITE_AIRTABLE_API_KEY=your_api_key_here
+   VITE_AIRTABLE_BASE_ID=your_base_id_here
+   VITE_AIRTABLE_TABLE_APPOINTMENTS=Appointments
+   VITE_AIRTABLE_TABLE_AGENCIES=Agencies
+   ```
+
+3. Get your Airtable credentials:
+   - API Key: Visit [Airtable Account](https://airtable.com/account) → Personal access tokens
+   - Base ID: Found in your Airtable base URL or API documentation
 
 ## Recommended IDE Setup
 
