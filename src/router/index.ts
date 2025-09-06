@@ -1,12 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
-
-
-import Home from '@/views/HomeView.vue'
+import Appointments from '@/views/AppointmentsView.vue'
 
 export default createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', name: 'home', component: Home },
-    { path: '/:pathMatch(.*)*', redirect: '/' } // fallback
+    { path: '/', redirect: '/appointments' },
+    { path: '/appointments', name: 'appointments', component: Appointments },
+    { path: '/:pathMatch(.*)*', redirect: '/appointments' }
   ]
 })
