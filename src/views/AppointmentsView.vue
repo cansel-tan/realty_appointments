@@ -1,21 +1,28 @@
 <template>
   <div class="min-h-screen bg-white">
     <div class="px-6 py-4">
-      <!-- Header (üst şerit) -->
+      <!-- Header -->
       <div class="flex items-center justify-between mb-3">
-        <!-- Left: Agent Filters -->
-        <div class="flex items-center gap-2">
+        <!-- Agent Filters -->
+        <div class="flex items-center">
           <button
             v-for="agent in firstAgents"
             :key="agent.id"
             @click="toggleAgentFilter(agent.id)"
             :class="[
-              'w-8 h-8 rounded-full flex items-center justify-center font-medium text-xs transition-all',
-              selectedAgents.has(agent.id) ? 'ring-2 ring-pink-500 ring-offset-1' : 'opacity-80 hover:opacity-100'
+              'w-8 h-8 rounded-full flex items-center justify-center font-medium text-xs transition-all -ml-1 first:ml-0',
+              selectedAgents.has(agent.id)
+                ? 'ring-2 ring-pink-500 ring-offset-1'
+                : 'opacity-80 hover:opacity-100',
             ]"
             :style="{
               backgroundColor: agent.themeColor,
-              color: agent.themeColor === '#FDE047' || agent.themeColor === '#FEF3C7' ? '#000000' : '#FFFFFF'
+              color:
+                agent.themeColor === '#FDE047' || agent.themeColor === '#FEF3C7'
+                  ? '#000000'
+                  : '#FFFFFF',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06)',
+              border: '1px solid rgba(255,255,255,0.3)',
             }"
             :title="agent.name"
           >
@@ -24,65 +31,68 @@
 
           <button
             v-if="restAgentCount > 0"
-            class="w-8 h-8 rounded-full bg-gray-300 text-gray-700 flex items-center justify-center text-xs font-medium"
+            class="w-8 h-8 rounded-full bg-gray-300 text-gray-700 flex items-center justify-center text-xs font-medium -ml-1"
+            style="
+              box-shadow:
+                0 2px 4px rgba(0, 0, 0, 0.1),
+                0 1px 2px rgba(0, 0, 0, 0.06);
+              border: 1px solid rgba(0, 0, 0, 0.1);
+            "
             title="More agents"
           >
             +{{ restAgentCount }}
           </button>
         </div>
 
-        <!-- Right: Status, Date Range, Search (TÜMÜ AYNI HİZADA) -->
-        <div class="flex items-end gap-4">
-          <!-- Status -->
-          <select
-            v-model="statusFilter"
-            @change="applyFilters"
-            class="px-3 h-11 border border-gray-300 rounded-md text-sm w-44 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
-          >
-            <option value="all">All Statuses</option>
-            <option value="cancelled">Cancelled</option>
-            <option value="upcoming">Upcoming</option>
-            <option value="completed">Completed</option>
-          </select>
-
-          <!-- From -->
-          <div class="relative w-56">
-            <span class="absolute left-3 top-1 text-xs text-gray-500 pointer-events-none">From</span>
-            <input
-              v-model="dateFrom"
+        <div class="flex items-end justify-between w-full">
+          <div class="flex items-end gap-4 pl-2">
+            <!-- Status Filter-->
+            <select
+              v-model="statusFilter"
               @change="applyFilters"
-              type="datetime-local"
-              placeholder="gg.aa.yyyy --:--"
-              class="h-11 w-56 border border-gray-300 rounded-md text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
-            />
-            <svg class="absolute right-2 top-2.5 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-            </svg>
+              class="px-3 h-11 border border-gray-300 rounded-md text-sm w-44 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+            >
+              <option value="all">All Statuses</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="upcoming">Upcoming</option>
+              <option value="completed">Completed</option>
+            </select>
+            <!-- Datepickers Filter -->
+            <div class="relative w-56">
+              <span class="absolute left-3 top-1 text-xs text-gray-500 pointer-events-none"
+                >From</span
+              >
+              <input
+                v-model="dateFrom"
+                @change="applyFilters"
+                type="datetime-local"
+                placeholder="gg.aa.yyyy --:--"
+                class="h-11 w-56 border border-gray-300 rounded-md text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+              />
+            </div>
+
+            <div class="relative w-56">
+              <span class="absolute left-3 top-1 text-xs text-gray-500 pointer-events-none"
+                >To</span
+              >
+              <input
+                v-model="dateTo"
+                @change="applyFilters"
+                type="datetime-local"
+                placeholder="gg.aa.yyyy --:--"
+                class="h-11 w-56 border border-gray-200 rounded-md text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+              />
+            </div>
           </div>
 
-          <!-- To -->
-          <div class="relative w-56">
-            <span class="absolute left-3 top-1 text-xs text-gray-500 pointer-events-none">To</span>
-            <input
-              v-model="dateTo"
-              @change="applyFilters"
-              type="datetime-local"
-              placeholder="gg.aa.yyyy --:--"
-              class="h-11 w-56 border border-gray-300 rounded-md text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
-            />
-            <svg class="absolute right-2 top-2.5 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-            </svg>
-          </div>
-
-          <!-- Search -->
+          <!-- Search Filter -->
           <div class="flex items-end">
             <input
               v-model="searchQuery"
               @input="applyFilters"
               type="text"
               placeholder="Search..."
-              class="h-11 px-3 border border-gray-300 border-r-0 rounded-l-md text-sm w-[560px] focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+              class="h-11 px-3 border border-gray-300 border-r-0 rounded-l-md text-sm w-[300px] focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
             />
             <button
               @click="applyFilters"
@@ -90,46 +100,62 @@
               title="Search"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
               </svg>
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Separator -->
-      <div class="border-t border-gray-200 mb-4"></div>
+      <div class="border-t border-gray-300 mb-4"></div>
 
-      <!-- Count + Create (BUTON ALT SATIRDA) -->
       <div class="flex items-center justify-between mb-4">
-        <p class="text-sm text-gray-600">
-          {{ totalAppointments }} Appointments found.
-        </p>
+        <p class="text-sm text-gray-600">{{ totalAppointments }} Appointments found.</p>
 
         <button
           @click="openCreateForm"
           class="bg-pink-600 hover:bg-pink-700 text-white px-5 py-2.5 rounded-md text-sm flex items-center gap-2 shadow-sm"
         >
           <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center">
-            <svg class="w-3.5 h-3.5 text-pink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            <svg
+              class="w-3.5 h-3.5 text-pink-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 4v16m8-8H4"
+              />
             </svg>
           </span>
           Create Appointment
         </button>
       </div>
 
-      <!-- Loading -->
       <div v-if="loading" class="flex justify-center items-center py-12">
         <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600"></div>
       </div>
 
-      <!-- Error -->
       <div v-else-if="error" class="bg-pink-50 border border-pink-200 rounded-lg p-8 text-center">
         <div class="text-red-600 mb-4">
-          <div class="w-12 h-12 mx-auto mb-4 bg-red-500 rounded-full flex items-center justify-center">
+          <div
+            class="w-12 h-12 mx-auto mb-4 bg-red-500 rounded-full flex items-center justify-center"
+          >
             <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
           </div>
           <p class="text-lg font-medium text-red-600">{{ error }}</p>
@@ -142,36 +168,213 @@
         </button>
       </div>
 
-      <!-- List -->
+      <!-- Appointments List -->
+      <div v-else-if="paginatedAppointments.length > 0" class="space-y-2">
+        <div
+          v-for="(a, i) in paginatedAppointments"
+          :key="a.id"
+          :class="[
+            i % 2 === 0 ? 'bg-gray-100' : 'bg-white',
+            'rounded-xl border border-gray-200 overflow-hidden',
+          ]"
+        >
+          <!-- Contact Info -->
+          <div class="grid grid-cols-[460px_1fr_300px_200px] items-center">
+            <div class="pl-12 pr-4 py-4">
+              <div class="flex items-center">
+                <div class="w-5 mr-3 flex flex-col gap-2 text-gray-500 items-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                    />
+                  </svg>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                    />
+                  </svg>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                    />
+                  </svg>
+                </div>
+
+                <div class="min-w-0">
+                  <div class="font-semibold text-gray-900 truncate">{{ a.contact.fullName }}</div>
+                  <div class="text-sm text-gray-600 truncate">{{ a.contact.email }}</div>
+                  <div class="text-sm text-gray-600 truncate">{{ a.contact.phone }}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Appointment Address -->
+            <div class="px-4 py-4">
+              <div class="flex items-center gap-2 text-gray-800">
+                <svg
+                  class="w-4 h-4 text-gray-500 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0a1 1 0 01-1-1"
+                  />
+                </svg>
+                <span class="text-sm leading-5 truncate">{{ a.address }}</span>
+              </div>
+            </div>
+
+            <!-- Appointment Status + Date -->
+            <div class="px-4 py-4 flex items-center justify-start">
+              <div class="bg-pink-600 rounded-full h-10 pl-2 pr-3 flex items-center gap-2">
+                <span
+                  :class="[
+                    'bg-white rounded-full h-8 px-2 flex items-center gap-1 text-xs font-semibold',
+                    statusColorClass(a.status),
+                  ]"
+                >
+                  <span>{{ a.status.charAt(0).toUpperCase() + a.status.slice(1) }}</span>
+                  <span v-if="a.status === 'upcoming'" class="text-black">
+                    {{ getTimeUntilAppointment(a.dateISO) }}
+                  </span>
+                </span>
+
+                <span class="text-white w-7 h-7 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                </span>
+                <span class="text-white text-xs font-medium">
+                  {{ formatAppointmentTime(a.dateISO) }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Agents -->
+            <div class="p-4 flex items-center justify-center gap-0">
+              <div v-if="a.agents.length === 0" class="text-xs text-gray-500">No agents</div>
+              <div
+                v-for="(ag, agIndex) in a.agents.slice(0, 4)"
+                :key="ag.id"
+                class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold -ml-1 first:ml-0"
+                :style="{
+                  backgroundColor: getAgentDisplayColor(ag, agIndex),
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06)',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                }"
+                :title="ag.name"
+              >
+                {{ getAgentInitials(ag.name) }}
+              </div>
+              <div
+                v-if="a.agents.length > 4"
+                class="w-8 h-8 rounded-full bg-gray-300 text-gray-700 flex items-center justify-center text-xs font-medium -ml-1"
+                style="
+                  box-shadow:
+                    0 2px 4px rgba(0, 0, 0, 0.1),
+                    0 1px 2px rgba(0, 0, 0, 0.06);
+                  border: 1px solid rgba(0, 0, 0, 0.1);
+                "
+              >
+                +{{ a.agents.length - 4 }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div v-else class="space-y-1">
         <div
-          v-for="appointment in paginatedAppointments"
-          :key="appointment.id"
-          class="bg-gray-100 rounded p-3 hover:bg-gray-200 transition-colors"
+          v-for="(a, i) in paginatedAppointments"
+          :key="a.id"
+          :class="[
+            i % 2 === 0 ? 'bg-white' : 'bg-gray-400',
+            'rounded-xl border border-gray-400 overflow-hidden',
+          ]"
         >
           <div class="flex items-center justify-between">
             <div class="flex items-start space-x-3 flex-1">
               <div class="flex flex-col space-y-1 mt-0.5">
-                <svg class="w-3 h-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                <svg
+                  class="w-3 h-3 text-gray-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                  />
                 </svg>
-                <svg class="w-3 h-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                <svg
+                  class="w-3 h-3 text-gray-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                  />
                 </svg>
-                <svg class="w-3 h-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                <svg
+                  class="w-3 h-3 text-gray-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                  />
                 </svg>
               </div>
               <div class="flex-1">
-                <div class="font-medium text-gray-900 text-sm">{{ appointment.contact.fullName }}</div>
+                <div class="font-medium text-gray-900 text-sm">
+                  {{ appointment.contact.fullName }}
+                </div>
                 <div class="text-xs text-gray-600">{{ appointment.contact.email }}</div>
                 <div class="text-xs text-gray-600">{{ appointment.contact.phone }}</div>
               </div>
             </div>
 
             <div class="flex items-start space-x-2 flex-1">
-              <svg class="w-3 h-3 text-gray-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0a1 1 0 01-1-1"/>
+              <svg
+                class="w-3 h-3 text-gray-500 mt-0.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0a1 1 0 01-1-1"
+                />
               </svg>
               <div class="text-xs text-gray-700">{{ appointment.address }}</div>
             </div>
@@ -183,8 +386,8 @@
                   {
                     'bg-red-500': appointment.status === 'cancelled',
                     'bg-green-500': appointment.status === 'completed',
-                    'bg-pink-500': appointment.status === 'upcoming'
-                  }
+                    'bg-pink-500': appointment.status === 'upcoming',
+                  },
                 ]"
               >
                 {{ appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1) }}
@@ -195,7 +398,12 @@
 
               <div class="flex items-center text-xs text-gray-600">
                 <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
                 </svg>
                 {{ formatAppointmentTime(appointment.dateISO) }}
               </div>
@@ -222,11 +430,21 @@
         </div>
       </div>
 
-      <!-- Pagination -->
       <div v-if="totalPages > 1" class="flex items-center justify-end mt-4">
         <div class="flex items-center space-x-2">
-          <button @click="prevPage" :disabled="currentPage === 1" class="w-8 h-8 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          <button
+            @click="prevPage"
+            :disabled="currentPage === 1"
+            class="w-8 h-8 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15 19l-7-7 7-7"
+              />
+            </svg>
           </button>
           <button
             v-for="page in visiblePages"
@@ -234,13 +452,26 @@
             @click="setPage(page)"
             :class="[
               'w-8 h-8 rounded text-sm font-medium',
-              page === currentPage ? 'bg-pink-600 text-white border-pink-600' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
+              page === currentPage
+                ? 'bg-pink-600 text-white border-pink-600'
+                : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100',
             ]"
           >
             {{ page }}
           </button>
-          <button @click="nextPage" :disabled="currentPage === totalPages" class="w-8 h-8 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <button
+            @click="nextPage"
+            :disabled="currentPage === totalPages"
+            class="w-8 h-8 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
           </button>
         </div>
       </div>
@@ -265,10 +496,16 @@ const selectedAgents = ref(new Set<string>())
 
 const firstAgents = computed(() => {
   const agents = agentsStore.agentList?.slice(0, 5) || []
-  return agents.map((agent, index) => ({
-    ...agent,
-    themeColor: ['#FDE047','#3B82F6','#F97316','#8B5CF6','#10B981'][index] || agent.themeColor
-  }))
+  return agents.map((agent, index) => {
+    const fallbackColors = ['#FDE047', '#3B82F6', '#F97316', '#8B5CF6', '#10B981']
+    // Use fallback color if themeColor is #999 or empty
+    const finalColor =
+      agent.themeColor && agent.themeColor !== '#999' ? agent.themeColor : fallbackColors[index]
+    return {
+      ...agent,
+      themeColor: finalColor,
+    }
+  })
 })
 const restAgentCount = computed(() => Math.max((agentsStore.agentList?.length || 0) - 5, 0))
 
@@ -283,15 +520,48 @@ const totalPages = computed(() => appointmentsStore.pagination.totalPages)
 const visiblePages = computed(() => {
   const current = currentPage.value
   const total = totalPages.value
-  const pages:number[] = []
+  const pages: number[] = []
   const start = Math.max(1, current - 2)
   const end = Math.min(total, start + 4)
   for (let i = start; i <= end; i++) pages.push(i)
   return pages
 })
 
+function statusColorClass(status: string): string {
+  switch (status) {
+    case 'cancelled':
+      return 'text-red-600'
+    case 'completed':
+      return 'text-emerald-600'
+    case 'upcoming':
+    default:
+      return 'text-amber-600'
+  }
+}
+
 function getAgentInitials(name: string): string {
-  return name.split(' ').map(w => w[0]?.toUpperCase() ?? '').join('').slice(0, 2)
+  return name
+    .split(' ')
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('')
+    .slice(0, 2)
+}
+
+function getAgentDisplayColor(agent: any, index: number): string {
+  const fallbackColors = [
+    '#FDE047',
+    '#3B82F6',
+    '#F97316',
+    '#8B5CF6',
+    '#10B981',
+    '#E11D48',
+    '#0EA5E9',
+    '#A855F7',
+  ]
+  // Use fallback color if themeColor is #999 or empty
+  return agent.themeColor && agent.themeColor !== '#999'
+    ? agent.themeColor
+    : fallbackColors[index % fallbackColors.length]
 }
 function toggleAgentFilter(id: string) {
   if (selectedAgents.value.has(id)) selectedAgents.value.delete(id)
@@ -299,20 +569,47 @@ function toggleAgentFilter(id: string) {
   applyFilters()
 }
 function applyFilters() {
-  appointmentsStore.setSearch(searchQuery.value)
-  appointmentsStore.setStatus(statusFilter.value as any)
-  appointmentsStore.setAgentFilter([...selectedAgents.value])
-  appointmentsStore.setDateRange(dateFrom.value || undefined, dateTo.value || undefined)
-}
-function setPage(p: number) { appointmentsStore.setPage(p) }
-function prevPage() { appointmentsStore.prevPage() }
-function nextPage() { appointmentsStore.nextPage() }
-function openCreateForm() { console.log('Open create form') }
-function fetchData() { appointmentsStore.initialize() }
+  console.log('Applying filters:', {
+    search: searchQuery.value,
+    status: statusFilter.value,
+    dateFrom: dateFrom.value,
+    dateTo: dateTo.value,
+    selectedAgents: Array.from(selectedAgents.value),
+  })
 
-watch(() => appointmentsStore.filters, () => { appointmentsStore.fetchAppointments() }, { deep: true })
+  // Update all filters first
+  appointmentsStore.setSearch(searchQuery.value)
+  appointmentsStore.setStatus(statusFilter.value)
+  appointmentsStore.setDateRange(dateFrom.value || undefined, dateTo.value || undefined)
+  appointmentsStore.setAgentFilter(Array.from(selectedAgents.value))
+
+  // Then fetch with new filters
+  appointmentsStore.fetchAppointments()
+}
+function setPage(p: number) {
+  appointmentsStore.setPage(p)
+}
+function prevPage() {
+  appointmentsStore.prevPage()
+}
+function nextPage() {
+  appointmentsStore.nextPage()
+}
+function openCreateForm() {
+  console.log('Open create form')
+}
+function fetchData() {
+  appointmentsStore.initialize()
+}
 
 onMounted(async () => {
-  await Promise.all([agentsStore.initialize(), appointmentsStore.initialize()])
+  try {
+    await Promise.all([agentsStore.initialize(), appointmentsStore.initialize()])
+  } catch (error) {
+    console.warn('Some data failed to load:', error)
+    if (!agentsStore.agentList?.length) {
+      console.warn('Agents not available, using fallback colors')
+    }
+  }
 })
 </script>

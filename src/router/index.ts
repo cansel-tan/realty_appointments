@@ -6,6 +6,6 @@ export default createRouter({
   routes: [
     { path: '/', redirect: '/appointments' },
     { path: '/appointments', name: 'appointments', component: Appointments },
-    { path: '/:pathMatch(.*)*', redirect: '/appointments' }
-  ]
+    { path: '/:pathMatch(.*)*', redirect: '/appointments' },
+  ],
 })
