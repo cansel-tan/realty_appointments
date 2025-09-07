@@ -72,7 +72,7 @@ export const useAppointmentsStore = defineStore('appointments', () => {
     from: undefined as string | undefined,
     to: undefined as string | undefined,
     agentIds: [] as string[],
-    agentNames: [] as string[], // Store agent names for filtering
+    agentNames: [] as string[],
   })
 
   const paginatedAppointments = computed(() => items.value)
@@ -89,7 +89,6 @@ export const useAppointmentsStore = defineStore('appointments', () => {
   }
   function setAgentFilter(agentIds: string[]) {
     filters.value.agentIds = agentIds
-    // Also store agent names for filtering
     filters.value.agentNames = agentIds
       .map((id) => {
         const agentData = agentsStore.agentById(id)
@@ -135,7 +134,6 @@ export const useAppointmentsStore = defineStore('appointments', () => {
         return appointment
       })
 
-      // Apply frontend filtering
       if (filters.value.agentNames.length > 0) {
         filteredItems = filteredItems.filter((appointment) =>
           appointment.agents.some((agent) => {
