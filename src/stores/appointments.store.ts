@@ -37,22 +37,37 @@ const getAgentInitials = (name: string): string => {
     .slice(0, 2)
 }
 
-const mapRec = (r: AirtableRecord<AppointmentFields>): Appointment => ({
-  id: r.id,
-  contact: {
-    fullName: `${r.fields.contact_name[0] || ''} ${r.fields.contact_surname[0] || ''}`.trim(),
-    email: r.fields.contact_email[0] || '',
-    phone: String(r.fields.contact_phone[0] || ''),
-  },
-  address: r.fields.appointment_address,
-  status: r.fields.Status || 'upcoming',
-  dateISO: r.fields.appointment_date,
-  agents: (r.fields.agent_id || []).map((id, index) => ({
-    id: id,
-    name: `${r.fields.agent_name[index] || ''} ${r.fields.agent_surname[index] || ''}`.trim(),
-    themeColor: colorFor(id),
-  })),
-})
+const mapRec = (r: AirtableRecord<AppointmentFields>): Appointment => {
+  // Status hesaplama: is_cancelled ve tarih bazlı
+  const now = Date.now()
+  const appointmentTime = new Date(r.fields.appointment_date).getTime()
+  let status: 'cancelled' | 'upcoming' | 'completed' = 'upcoming'
+
+  if (r.fields.is_cancelled) {
+    status = 'cancelled'
+  } else if (appointmentTime < now) {
+    status = 'completed'
+  } else {
+    status = 'upcoming'
+  }
+
+  return {
+    id: r.id,
+    contact: {
+      fullName: `${r.fields.contact_name[0] || ''} ${r.fields.contact_surname[0] || ''}`.trim(),
+      email: r.fields.contact_email[0] || '',
+      phone: String(r.fields.contact_phone[0] || ''),
+    },
+    address: r.fields.appointment_address,
+    status,
+    dateISO: r.fields.appointment_date,
+    agents: (r.fields.agent_id || []).map((id, index) => ({
+      id: id,
+      name: `${r.fields.agent_name[index] || ''} ${r.fields.agent_surname[index] || ''}`.trim(),
+      themeColor: '#999', // Geçici renk, agents store'dan güncellenecek
+    })),
+  }
+}
 
 export const useAppointmentsStore = defineStore('appointments', () => {
   const agentsStore = useAgentsStore()
@@ -63,6 +78,7 @@ export const useAppointmentsStore = defineStore('appointments', () => {
   const pagination = ref({
     page: 1,
     pageSize: 10,
+    totalItems: 0,
     totalPages: 1,
     airtableOffset: '' as string | undefined,
   })
@@ -101,8 +117,6 @@ export const useAppointmentsStore = defineStore('appointments', () => {
     loading.value = true
     error.value = null
     try {
-      console.log('Fetching appointments with filters:', filters.value)
-
       // Reset pagination when filters change
       pagination.value.page = 1
       pagination.value.airtableOffset = undefined
@@ -111,8 +125,6 @@ export const useAppointmentsStore = defineStore('appointments', () => {
         status: filters.value.status,
         from: filters.value.from,
         to: filters.value.to,
-        q: filters.value.q,
-        pageSize: pagination.value.pageSize,
         offset: pagination.value.airtableOffset,
       })
 
@@ -122,8 +134,9 @@ export const useAppointmentsStore = defineStore('appointments', () => {
           const agentData = agentsStore.agentById(agent.id)
           return {
             ...agent,
+            id: agentData?.id || agent.id, // Agent store'dan gelen ID'yi kullan
             name: agentData?.name || agent.name,
-            themeColor: agentData?.themeColor || agent.themeColor,
+            themeColor: agentData?.themeColor || '#999', // Airtable'dan gelen renk
           }
         })
         return appointment
@@ -155,15 +168,20 @@ export const useAppointmentsStore = defineStore('appointments', () => {
         })
       }
 
-      // search filtering (case insensitive)
+      // Frontend search filtering (case insensitive)
       if (filters.value.q.trim()) {
-        const searchTerm = filters.value.q.toLowerCase()
+        const searchTerm = filters.value.q.toLowerCase().trim()
         filteredItems = filteredItems.filter((appointment) => {
+          const fullName = appointment.contact.fullName.toLowerCase()
+          const email = appointment.contact.email.toLowerCase()
+          const phone = appointment.contact.phone.toString()
+          const address = appointment.address.toLowerCase()
+
           return (
-            appointment.contact.fullName.toLowerCase().includes(searchTerm) ||
-            appointment.contact.email.toLowerCase().includes(searchTerm) ||
-            appointment.contact.phone.includes(searchTerm) ||
-            appointment.address.toLowerCase().includes(searchTerm)
+            fullName.includes(searchTerm) ||
+            email.includes(searchTerm) ||
+            phone.includes(searchTerm) ||
+            address.includes(searchTerm)
           )
         })
       }
@@ -174,6 +192,7 @@ export const useAppointmentsStore = defineStore('appointments', () => {
       items.value = filteredItems
 
       // Calculate total pages based on filtered items
+      pagination.value.totalItems = filteredItems.length
       pagination.value.totalPages = Math.ceil(filteredItems.length / pagination.value.pageSize)
       pagination.value.airtableOffset = res.offset
     } catch (e: any) {

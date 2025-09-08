@@ -23,7 +23,7 @@ export const normalizeStatus = (
   dateISO?: string,
   cancelled?: boolean,
 ): AppointmentStatus => {
-  if (s) return s.toLowerCase() as AppointmentStatus
+  // Status field'ı yok, sadece is_cancelled var
   if (!dateISO) return 'upcoming'
   return getAppointmentStatus(dateISO, !!cancelled)
 }
@@ -33,23 +33,23 @@ export function toAppointment(
   agentIndex: Record<string, AgentFields> = {},
 ): Appointment {
   const f = r.fields
-  const status = normalizeStatus(f.Status, f.Date, f.Cancelled)
+  const status = normalizeStatus(undefined, f.appointment_date, f.is_cancelled)
 
   return {
     id: r.id,
-    address: f.Address,
-    dateISO: f.Date ?? '',
+    address: f.appointment_address,
+    dateISO: f.appointment_date ?? '',
     status,
-    agents: (f.Agents ?? []).map((id) => ({
+    agents: (f.agent_id ?? []).map((id) => ({
       id,
-      name: agentIndex[id]?.Name ?? '',
-      themeColor: agentIndex[id]?.ThemeColor ?? '#999',
+      name: agentIndex[id]?.agent_name ?? '',
+      themeColor: agentIndex[id]?.['A color'] ?? '#999',
     })),
     contact: {
       id: r.id,
-      fullName: f.ContactName ?? '',
-      email: f.ContactEmail ?? '',
-      phone: f.ContactPhone ?? '',
+      fullName: (f.contact_name?.[0] ?? '') + ' ' + (f.contact_surname?.[0] ?? ''),
+      email: f.contact_email?.[0] ?? '',
+      phone: f.contact_phone?.[0]?.toString() ?? '',
     },
   }
 }
@@ -78,18 +78,21 @@ export interface AgentFields {
   number: number
   agent_name: string
   agent_surname: string
-  'A color': string
+  color: string
 }
 
 export interface AppointmentFields {
-  Address: string
-  Date?: string
-  Status?: string
-  Cancelled?: boolean
-  ContactName?: string
-  ContactEmail?: string
-  ContactPhone?: string
-  Agents?: string[]
+  appointment_id: number
+  appointment_address: string
+  appointment_date?: string
+  is_cancelled?: boolean
+  contact_name?: string[]
+  contact_surname?: string[]
+  contact_email?: string[]
+  contact_phone?: number[]
+  agent_id?: string[]
+  agent_name?: string[]
+  agent_surname?: string[]
 }
 
 // Records (Airtable)

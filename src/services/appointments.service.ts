@@ -84,7 +84,9 @@ export async function listAirtableAppointments(opts: {
   )
 
   if (!res.ok) throw new Error(`Airtable ${res.status}`)
-  return (await res.json()) as AirtableListRes<AppointmentFields>
+  const result = (await res.json()) as AirtableListRes<AppointmentFields>
+
+  return result
 }
 
 export async function listAirtableAgents() {
@@ -93,4 +95,64 @@ export async function listAirtableAgents() {
   })
   if (!res.ok) throw new Error(`Airtable ${res.status}`)
   return (await res.json()) as AirtableListRes<AgentFields>
+}
+
+export async function createAirtableAppointment(fields: AppointmentFields) {
+  if (!API_KEY) throw new Error('API key not configured')
+
+  console.log('🔑 API Key (first 10 chars):', API_KEY?.substring(0, 10) + '...')
+  console.log('🔑 Base ID:', BASE_ID)
+  console.log('🔑 Table name:', APPOINTMENTS_TABLE)
+  console.log('🔑 Full URL:', `${API}/${BASE_ID}/${encodeURIComponent(APPOINTMENTS_TABLE)}`)
+
+  // First, let's test if we can access the table at all
+  console.log('🧪 Testing table access...')
+
+  try {
+    const testRes = await fetch(
+      `${API}/${BASE_ID}/${encodeURIComponent(APPOINTMENTS_TABLE)}?maxRecords=1`,
+      {
+        headers: { Authorization: `Bearer ${API_KEY}` },
+      },
+    )
+    console.log('🧪 Table access test status:', testRes.status)
+    if (!testRes.ok) {
+      const error = await testRes.json()
+      console.error('🧪 Table access error:', error)
+    }
+  } catch (e) {
+    console.error('🧪 Table access exception:', e)
+  }
+
+  // Test with minimal data first
+  const testData = {
+    records: [
+      {
+        fields: {
+          appointment_address: 'Test Address',
+          is_cancelled: false,
+        },
+      },
+    ],
+  }
+
+  console.log('🧪 Testing with minimal data:', testData)
+
+  const res = await fetch(`${API}/${BASE_ID}/${encodeURIComponent(APPOINTMENTS_TABLE)}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(testData),
+  })
+
+  if (!res.ok) {
+    const error = await res.json()
+    throw new Error(`Airtable ${res.status}: ${error.error?.message || 'Unknown error'}`)
+  }
+
+  const result = await res.json()
+  // Airtable returns { records: [...] }, we need the first record
+  return result.records[0] as AirtableRecord<AppointmentFields>
 }

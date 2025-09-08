@@ -19,11 +19,13 @@ export const useAgentsStore = defineStore('agents', () => {
 
   // Computed
   const agentList = computed(() => {
-    return agents.value.map((record) => ({
-      id: record.id,
-      name: `${record.fields.agent_name} ${record.fields.agent_surname}`.trim(),
-      themeColor: record.fields['A color'] || '#999',
-    }))
+    return agents.value.map((record) => {
+      return {
+        id: record.id,
+        name: `${record.fields.agent_name} ${record.fields.agent_surname}`.trim(),
+        themeColor: record.fields.color || '#999',
+      }
+    })
   })
 
   const agentIndex = computed(() => {
@@ -42,7 +44,7 @@ export const useAgentsStore = defineStore('agents', () => {
       return {
         id: record.id,
         name: `${record.fields.agent_name} ${record.fields.agent_surname}`.trim(),
-        themeColor: record.fields['A color'] || '#999',
+        themeColor: record.fields.color || '#999',
       }
     }
   })
