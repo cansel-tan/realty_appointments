@@ -72,10 +72,13 @@ export const useAppointmentsStore = defineStore('appointments', () => {
     from: undefined as string | undefined,
     to: undefined as string | undefined,
     agentIds: [] as string[],
-    agentNames: [] as string[],
   })
 
-  const paginatedAppointments = computed(() => items.value)
+  const paginatedAppointments = computed(() => {
+    const start = (pagination.value.page - 1) * pagination.value.pageSize
+    const end = start + pagination.value.pageSize
+    return items.value.slice(start, end)
+  })
 
   function setSearch(q: string) {
     filters.value.q = q
@@ -89,16 +92,9 @@ export const useAppointmentsStore = defineStore('appointments', () => {
   }
   function setAgentFilter(agentIds: string[]) {
     filters.value.agentIds = agentIds
-    filters.value.agentNames = agentIds
-      .map((id) => {
-        const agentData = agentsStore.agentById(id)
-        return agentData?.name || ''
-      })
-      .filter((name) => name)
   }
   function setPage(p: number) {
     pagination.value.page = p
-    fetchAppointments()
   }
 
   async function fetchAppointments() {
@@ -122,7 +118,6 @@ export const useAppointmentsStore = defineStore('appointments', () => {
 
       let filteredItems = res.records.map((record) => {
         const appointment = mapRec(record)
-        // Resolve agent names from agents store
         appointment.agents = appointment.agents.map((agent) => {
           const agentData = agentsStore.agentById(agent.id)
           return {
@@ -134,27 +129,52 @@ export const useAppointmentsStore = defineStore('appointments', () => {
         return appointment
       })
 
-      if (filters.value.agentNames.length > 0) {
+      if (filters.value.agentIds.length > 0) {
         filteredItems = filteredItems.filter((appointment) =>
           appointment.agents.some((agent) => {
-            return filters.value.agentNames.some((selectedName) => {
-              const agentInitials = getAgentInitials(agent.name)
-              const selectedInitials = getAgentInitials(selectedName)
-              return agentInitials === selectedInitials
-            })
+            return filters.value.agentIds.includes(agent.id)
           }),
         )
       }
 
       if (filters.value.status && filters.value.status !== 'all') {
-        filteredItems = filteredItems.filter(
-          (appointment) => appointment.status === filters.value.status,
-        )
+        filteredItems = filteredItems.filter((appointment) => {
+          const now = Date.now()
+          const appointmentTime = new Date(appointment.dateISO).getTime()
+
+          switch (filters.value.status) {
+            case 'cancelled':
+              return appointment.status === 'cancelled'
+            case 'upcoming':
+              return appointment.status !== 'cancelled' && appointmentTime > now
+            case 'completed':
+              return appointment.status !== 'cancelled' && appointmentTime <= now
+            default:
+              return true
+          }
+        })
       }
+
+      // search filtering (case insensitive)
+      if (filters.value.q.trim()) {
+        const searchTerm = filters.value.q.toLowerCase()
+        filteredItems = filteredItems.filter((appointment) => {
+          return (
+            appointment.contact.fullName.toLowerCase().includes(searchTerm) ||
+            appointment.contact.email.toLowerCase().includes(searchTerm) ||
+            appointment.contact.phone.includes(searchTerm) ||
+            appointment.address.toLowerCase().includes(searchTerm)
+          )
+        })
+      }
+
+      // Sort by appointment date from newest to oldest
+      filteredItems.sort((a, b) => new Date(b.dateISO).getTime() - new Date(a.dateISO).getTime())
 
       items.value = filteredItems
 
-      pagination.value.totalPages = res.offset ? pagination.value.page + 1 : pagination.value.page
+      // Calculate total pages based on filtered items
+      pagination.value.totalPages = Math.ceil(filteredItems.length / pagination.value.pageSize)
       pagination.value.airtableOffset = res.offset
     } catch (e: any) {
       error.value = e.message ?? 'Unknown error'
@@ -163,10 +183,14 @@ export const useAppointmentsStore = defineStore('appointments', () => {
     }
   }
   function nextPage() {
-    if (pagination.value.airtableOffset) setPage(pagination.value.page + 1)
+    if (pagination.value.page < pagination.value.totalPages) {
+      setPage(pagination.value.page + 1)
+    }
   }
   function prevPage() {
-    // For now, previous page can be disabled in UI.
+    if (pagination.value.page > 1) {
+      setPage(pagination.value.page - 1)
+    }
   }
   function initialize() {
     return fetchAppointments()

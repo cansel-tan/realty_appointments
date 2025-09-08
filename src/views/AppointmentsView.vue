@@ -67,7 +67,7 @@
                 @change="applyFilters"
                 type="datetime-local"
                 placeholder="gg.aa.yyyy --:--"
-                class="h-11 w-56 border border-gray-300 rounded-md text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+                class="h-11 w-56 border border-gray-300 rounded-md text-sm pl-3 pr-3 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
               />
             </div>
 
@@ -80,13 +80,13 @@
                 @change="applyFilters"
                 type="datetime-local"
                 placeholder="gg.aa.yyyy --:--"
-                class="h-11 w-56 border border-gray-200 rounded-md text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+                class="h-11 w-56 border border-gray-200 rounded-md text-sm pl-3 pr-3 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
               />
             </div>
           </div>
 
           <!-- Search Filter -->
-          <div class="flex items-end">
+          <div class="flex items-end pl-2">
             <input
               v-model="searchQuery"
               @input="applyFilters"
@@ -219,9 +219,9 @@
 
             <!-- Appointment Address -->
             <div class="px-4 py-4">
-              <div class="flex items-center gap-2 text-gray-800">
+              <div class="flex items-start gap-2 text-gray-800">
                 <svg
-                  class="w-4 h-4 text-gray-500 shrink-0"
+                  class="w-4 h-4 text-gray-500 shrink-0 mt-0.5"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -233,7 +233,7 @@
                     d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0a1 1 0 01-1-1"
                   />
                 </svg>
-                <span class="text-sm leading-5 truncate">{{ a.address }}</span>
+                <span class="text-sm leading-5 break-words">{{ a.address }}</span>
               </div>
             </div>
 
@@ -355,10 +355,10 @@
               </div>
               <div class="flex-1">
                 <div class="font-medium text-gray-900 text-sm">
-                  {{ appointment.contact.fullName }}
+                  {{ a.contact.fullName }}
                 </div>
-                <div class="text-xs text-gray-600">{{ appointment.contact.email }}</div>
-                <div class="text-xs text-gray-600">{{ appointment.contact.phone }}</div>
+                <div class="text-xs text-gray-600">{{ a.contact.email }}</div>
+                <div class="text-xs text-gray-600">{{ a.contact.phone }}</div>
               </div>
             </div>
 
@@ -376,7 +376,7 @@
                   d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0a1 1 0 01-1-1"
                 />
               </svg>
-              <div class="text-xs text-gray-700">{{ appointment.address }}</div>
+              <div class="text-xs text-gray-700">{{ a.address }}</div>
             </div>
 
             <div class="flex items-center space-x-3">
@@ -384,15 +384,15 @@
                 :class="[
                   'px-2 py-1 rounded-full text-xs font-medium text-white',
                   {
-                    'bg-red-500': appointment.status === 'cancelled',
-                    'bg-green-500': appointment.status === 'completed',
-                    'bg-pink-500': appointment.status === 'upcoming',
+                    'bg-red-500': a.status === 'cancelled',
+                    'bg-green-500': a.status === 'completed',
+                    'bg-pink-500': a.status === 'upcoming',
                   },
                 ]"
               >
-                {{ appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1) }}
-                <span v-if="appointment.status === 'upcoming'" class="ml-1">
-                  {{ getTimeUntilAppointment(appointment.dateISO) }}
+                {{ a.status.charAt(0).toUpperCase() + a.status.slice(1) }}
+                <span v-if="a.status === 'upcoming'" class="ml-1">
+                  {{ getTimeUntilAppointment(a.dateISO) }}
                 </span>
               </span>
 
@@ -405,12 +405,12 @@
                     d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                   />
                 </svg>
-                {{ formatAppointmentTime(appointment.dateISO) }}
+                {{ formatAppointmentTime(a.dateISO) }}
               </div>
 
               <div class="flex items-center space-x-1">
                 <div
-                  v-for="agent in appointment.agents.slice(0, 4)"
+                  v-for="agent in a.agents.slice(0, 4)"
                   :key="agent.id"
                   class="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-medium"
                   :style="{ backgroundColor: agent.themeColor }"
@@ -419,10 +419,10 @@
                   {{ getAgentInitials(agent.name) }}
                 </div>
                 <span
-                  v-if="appointment.agents.length > 4"
+                  v-if="a.agents.length > 4"
                   class="w-5 h-5 rounded-full bg-gray-300 text-gray-700 flex items-center justify-center text-[10px] font-medium"
                 >
-                  +{{ appointment.agents.length - 4 }}
+                  +{{ a.agents.length - 4 }}
                 </span>
               </div>
             </div>

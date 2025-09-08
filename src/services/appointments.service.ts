@@ -49,8 +49,10 @@ function buildFormula(opts: { status?: string; from?: string; to?: string; q?: s
     parts.push(
       `OR(` +
         `FIND(LOWER("${s}"), LOWER({contact_name})),` +
+        `FIND(LOWER("${s}"), LOWER({contact_surname})),` +
         `FIND(LOWER("${s}"), LOWER({contact_email})),` +
-        `FIND(LOWER("${s}"), LOWER({appointment_address}))` +
+        `FIND(LOWER("${s}"), LOWER({appointment_address})),` +
+        `FIND("${s}", {contact_phone})` +
         `)`,
     )
   }
