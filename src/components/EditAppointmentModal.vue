@@ -1,0 +1,766 @@
+<template>
+  <div
+    v-if="isOpen"
+    class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+    @click="closeModal"
+  >
+    <div
+      class="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-auto max-h-[90vh] overflow-y-auto"
+      @click.stop
+    >
+      <div class="flex items-center justify-between p-4 border-b border-gray-200">
+        <h2 class="text-lg font-semibold text-gray-900">Edit Appointment</h2>
+        <button
+          @click="closeModal"
+          class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition-colors"
+        >
+          <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <form @submit.prevent="handleSubmit" class="p-4 space-y-4">
+        <div class="bg-gray-50 rounded-lg p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-medium text-gray-700">Contact Information</h3>
+            <button type="button" @click="clearContact" class="text-gray-400 hover:text-gray-600">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
+
+          <div v-if="selectedContact" class="space-y-2">
+            <div class="flex items-center gap-3">
+              <svg
+                class="w-4 h-4 text-gray-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                />
+              </svg>
+              <span class="font-medium">{{ selectedContact.fullName }}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <svg
+                class="w-4 h-4 text-gray-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                />
+              </svg>
+              <span class="text-sm text-gray-600">{{ selectedContact.email }}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <svg
+                class="w-4 h-4 text-gray-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                />
+              </svg>
+              <span class="text-sm text-gray-600">{{ selectedContact.phone }}</span>
+            </div>
+          </div>
+
+          <div v-else class="space-y-2">
+            <div class="relative">
+              <input
+                v-model="searchQuery"
+                @input="searchContacts"
+                type="text"
+                placeholder="Search for a contact..."
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+              />
+              <div class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                <svg
+                  class="w-4 h-4 text-gray-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </div>
+            </div>
+
+            <div
+              v-if="searchResults.length > 0"
+              class="max-h-32 overflow-y-auto border border-gray-200 rounded-md"
+            >
+              <div
+                v-for="contact in searchResults"
+                :key="contact.id"
+                @click="selectContact(contact)"
+                class="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+              >
+                <div class="font-medium text-sm">{{ contact.fullName }}</div>
+                <div class="text-xs text-gray-600">{{ contact.email }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gray-50 rounded-lg p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-medium text-gray-700">Address</h3>
+            <button
+              type="button"
+              @click="toggleAddressEdit"
+              class="text-gray-400 hover:text-gray-600"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
+
+          <div
+            v-if="!isEditingAddress && form.address"
+            class="bg-white rounded-lg p-3 border border-gray-200"
+          >
+            <div class="flex items-center gap-3">
+              <svg
+                class="w-4 h-4 text-gray-500 flex-shrink-0"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0a1 1 0 01-1-1"
+                />
+              </svg>
+              <span class="text-sm text-gray-700">{{ form.address }}</span>
+            </div>
+          </div>
+
+          <div v-else class="relative">
+            <input
+              v-model="form.address"
+              type="text"
+              placeholder="Enter address..."
+              class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+            />
+            <div class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
+              <svg
+                class="w-4 h-4 text-gray-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0a1 1 0 01-1-1"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gray-50 rounded-lg p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-medium text-gray-700">Agents</h3>
+            <button
+              type="button"
+              @click="toggleAgentDropdown"
+              class="text-gray-400 hover:text-gray-600"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
+          </div>
+
+          <div v-if="selectedAgents.length > 0" class="space-y-2">
+            <div class="flex flex-wrap gap-2">
+              <div
+                v-for="agentId in selectedAgents.slice(0, 6)"
+                :key="agentId"
+                class="flex items-center gap-2 px-3 py-2 bg-pink-100 rounded-full text-sm"
+              >
+                <div
+                  class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-medium"
+                  :style="{ backgroundColor: getAgentById(agentId)?.themeColor || '#999' }"
+                >
+                  {{ getAgentInitials(getAgentById(agentId)?.name || '') }}
+                </div>
+                <span class="font-medium">{{ getAgentById(agentId)?.name || '' }}</span>
+                <button
+                  type="button"
+                  @click="removeAgent(agentId)"
+                  class="text-gray-400 hover:text-gray-600 ml-1"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div
+              v-if="selectedAgents.length > 6"
+              class="text-sm text-gray-600 bg-gray-50 px-3 py-2 rounded-lg"
+            >
+              +{{ selectedAgents.length - 6 }} more agent(s) selected
+              <button
+                type="button"
+                @click="showAllSelectedAgents = !showAllSelectedAgents"
+                class="ml-2 text-pink-600 hover:text-pink-700 font-medium"
+              >
+                {{ showAllSelectedAgents ? 'Hide' : 'Show all' }}
+              </button>
+            </div>
+
+            <div
+              v-if="showAllSelectedAgents && selectedAgents.length > 6"
+              class="mt-2 flex flex-wrap gap-2"
+            >
+              <div
+                v-for="agentId in selectedAgents.slice(6)"
+                :key="agentId"
+                class="flex items-center gap-2 px-3 py-2 bg-pink-100 rounded-full text-sm"
+              >
+                <div
+                  class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-medium"
+                  :style="{ backgroundColor: getAgentById(agentId)?.themeColor || '#999' }"
+                >
+                  {{ getAgentInitials(getAgentById(agentId)?.name || '') }}
+                </div>
+                <span class="font-medium">{{ getAgentById(agentId)?.name || '' }}</span>
+                <button
+                  type="button"
+                  @click="removeAgent(agentId)"
+                  class="text-gray-400 hover:text-gray-600 ml-1"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div
+            v-if="showAgentDropdown"
+            class="mt-2 max-h-40 overflow-y-auto border border-gray-200 rounded-md"
+          >
+            <div
+              v-for="agent in availableAgents"
+              :key="agent.id"
+              @click="toggleAgent(agent.id)"
+              class="px-3 py-2 hover:bg-gray-50 cursor-pointer flex items-center justify-between"
+            >
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-medium"
+                  :style="{ backgroundColor: agent.themeColor }"
+                >
+                  {{ getAgentInitials(agent.name) }}
+                </div>
+                <span class="text-sm">{{ agent.name }}</span>
+              </div>
+              <div v-if="selectedAgents.includes(agent.id)" class="text-pink-600">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path
+                    fill-rule="evenodd"
+                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                    clip-rule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gray-50 rounded-lg p-4">
+          <h3 class="text-sm font-medium text-gray-700 mb-3">Date & Time</h3>
+          <div class="relative">
+            <input
+              v-model="form.appointmentDate"
+              type="datetime-local"
+              class="w-full pl-3 pr-10 pt-3 pb-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+            />
+            <div class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
+              <svg
+                class="w-5 h-5 text-gray-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-4">
+          <h3 class="text-sm font-medium text-gray-700 mb-3">Status</h3>
+          <div class="relative">
+            <select
+              v-model="form.status"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm appearance-none cursor-pointer"
+            >
+              <option
+                v-for="option in statusOptions"
+                :key="option.value"
+                :value="option.value"
+                :disabled="option.disabled"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+            <div class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
+              <svg
+                class="w-5 h-5 text-gray-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="relatedAppointments.length > 0" class="bg-gray-50 rounded-lg p-4">
+          <h3 class="text-sm font-medium text-gray-700 mb-3">Related Appointments</h3>
+          <div class="space-y-2">
+            <div
+              v-for="appointment in relatedAppointments"
+              :key="appointment.id"
+              class="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200"
+            >
+              <div class="flex items-center gap-3">
+                <svg
+                  class="w-4 h-4 text-gray-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0a1 1 0 01-1-1"
+                  />
+                </svg>
+                <div>
+                  <div class="text-sm font-medium">{{ appointment.address }}</div>
+                  <div class="flex items-center gap-2 mt-1">
+                    <span
+                      :class="[
+                        'px-2 py-1 rounded-full text-xs font-medium',
+                        {
+                          'bg-red-100 text-red-800': appointment.status === 'cancelled',
+                          'bg-green-100 text-green-800': appointment.status === 'completed',
+                          'bg-pink-100 text-pink-800': appointment.status === 'upcoming',
+                        },
+                      ]"
+                    >
+                      {{ appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1) }}
+                    </span>
+                    <div class="flex items-center text-xs text-gray-600">
+                      <svg
+                        class="w-3 h-3 mr-1"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      {{ formatAppointmentTime(appointment.dateISO) }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1">
+                <div
+                  v-for="agent in appointment.agents.slice(0, 3)"
+                  :key="agent.id"
+                  class="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-medium"
+                  :style="{ backgroundColor: agent.themeColor }"
+                  :title="agent.name"
+                >
+                  {{ getAgentInitials(agent.name) }}
+                </div>
+                <div
+                  v-if="appointment.agents.length > 3"
+                  class="w-6 h-6 rounded-full bg-gray-300 text-gray-700 flex items-center justify-center text-xs font-medium"
+                >
+                  +{{ appointment.agents.length - 3 }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4">
+          <button
+            type="button"
+            @click="closeModal"
+            class="px-4 py-2 bg-gray-800 text-white rounded-md hover:bg-gray-700 transition-colors"
+          >
+            Close
+          </button>
+          <button
+            type="submit"
+            :disabled="isSubmitting"
+            class="px-4 py-2 bg-pink-600 text-white rounded-md hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {{ isSubmitting ? 'Saving...' : 'Save' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { useAgentsStore } from '@/stores/agents.store'
+import { useAppointmentsStore } from '@/stores/appointments.store'
+import { formatAppointmentTime } from '@/types/appointments'
+import type { Appointment, Contact, Agent } from '@/types/appointments'
+
+interface FormData {
+  address: string
+  appointmentDate: string
+  status: string
+}
+
+const props = defineProps<{
+  isOpen: boolean
+  appointment: Appointment | null
+}>()
+
+const emit = defineEmits<{
+  close: []
+  updated: []
+}>()
+
+const agentsStore = useAgentsStore()
+const appointmentsStore = useAppointmentsStore()
+
+// Form state
+const form = ref<FormData>({
+  address: '',
+  appointmentDate: '',
+  status: 'upcoming',
+})
+
+const selectedContact = ref<Contact | null>(null)
+const selectedAgents = ref<string[]>([])
+const searchQuery = ref('')
+const searchResults = ref<Contact[]>([])
+const showAgentDropdown = ref(false)
+const showAllSelectedAgents = ref(false)
+const isSubmitting = ref(false)
+const searchTimeout = ref<NodeJS.Timeout | null>(null)
+const isEditingAddress = ref(false)
+
+// Computed
+const availableAgents = computed(() => agentsStore.agentList || [])
+
+const statusOptions = computed(() => {
+  if (!form.value.appointmentDate) return []
+
+  const appointmentDate = new Date(form.value.appointmentDate)
+  const now = new Date()
+  const isPast = appointmentDate < now
+
+  if (isPast) {
+    return [
+      { value: 'completed', label: 'Completed', disabled: false },
+      { value: 'cancelled', label: 'Cancelled', disabled: false },
+    ]
+  } else {
+    return [
+      { value: 'upcoming', label: 'Upcoming', disabled: false },
+      { value: 'cancelled', label: 'Cancelled', disabled: false },
+    ]
+  }
+})
+
+const relatedAppointments = computed(() => {
+  if (!selectedContact.value) return []
+
+  return (
+    appointmentsStore.items?.filter(
+      (appointment) =>
+        appointment.id !== props.appointment?.id &&
+        appointment.contact.email === selectedContact.value?.email,
+    ) || []
+  )
+})
+
+// Methods
+function getAgentInitials(name: string): string {
+  return name
+    .split(' ')
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('')
+    .slice(0, 2)
+}
+
+function getAgentById(id: string): Agent | undefined {
+  return agentsStore.agentById(id)
+}
+
+function searchContacts() {
+  if (searchTimeout.value) {
+    clearTimeout(searchTimeout.value)
+  }
+
+  searchTimeout.value = setTimeout(() => {
+    if (searchQuery.value.trim()) {
+      const contacts = appointmentsStore.items?.map((appointment) => appointment.contact) || []
+      const uniqueContacts = contacts.filter(
+        (contact, index, self) => index === self.findIndex((c) => c.email === contact.email),
+      )
+
+      searchResults.value = uniqueContacts.filter(
+        (contact) =>
+          contact.fullName.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+          contact.email.toLowerCase().includes(searchQuery.value.toLowerCase()),
+      )
+    } else {
+      searchResults.value = []
+    }
+  }, 300)
+}
+
+function selectContact(contact: Contact) {
+  selectedContact.value = contact
+  searchQuery.value = ''
+  searchResults.value = []
+}
+
+function clearContact() {
+  selectedContact.value = null
+  searchQuery.value = ''
+  searchResults.value = []
+}
+
+function clearAddress() {
+  form.value.address = ''
+  isEditingAddress.value = true
+}
+
+function toggleAddressEdit() {
+  isEditingAddress.value = !isEditingAddress.value
+}
+
+function loadAppointmentData(appointment: Appointment) {
+  let formattedDate = ''
+  if (appointment.dateISO) {
+    const date = new Date(appointment.dateISO)
+
+    if (!isNaN(date.getTime())) {
+      const year = date.getFullYear()
+      const month = String(date.getMonth() + 1).padStart(2, '0')
+      const day = String(date.getDate()).padStart(2, '0')
+      const hours = String(date.getHours()).padStart(2, '0')
+      const minutes = String(date.getMinutes()).padStart(2, '0')
+
+      formattedDate = `${year}-${month}-${day}T${hours}:${minutes}`
+    } else {
+      const altDate = new Date(appointment.dateISO.replace(' ', 'T'))
+      if (!isNaN(altDate.getTime())) {
+        const year = altDate.getFullYear()
+        const month = String(altDate.getMonth() + 1).padStart(2, '0')
+        const day = String(altDate.getDate()).padStart(2, '0')
+        const hours = String(altDate.getHours()).padStart(2, '0')
+        const minutes = String(altDate.getMinutes()).padStart(2, '0')
+
+        formattedDate = `${year}-${month}-${day}T${hours}:${minutes}`
+      }
+    }
+  } else {
+    const now = new Date()
+    const year = now.getFullYear()
+    const month = String(now.getMonth() + 1).padStart(2, '0')
+    const day = String(now.getDate()).padStart(2, '0')
+    const hours = String(now.getHours()).padStart(2, '0')
+    const minutes = String(now.getMinutes()).padStart(2, '0')
+
+    formattedDate = `${year}-${month}-${day}T${hours}:${minutes}`
+  }
+
+  form.value = {
+    address: appointment.address,
+    appointmentDate: formattedDate,
+    status: appointment.status,
+  }
+  selectedContact.value = appointment.contact
+  selectedAgents.value = appointment.agents.map((agent) => agent.id)
+  isEditingAddress.value = false
+}
+
+function toggleAgentDropdown() {
+  showAgentDropdown.value = !showAgentDropdown.value
+}
+
+function toggleAgent(agentId: string) {
+  const index = selectedAgents.value.indexOf(agentId)
+  if (index > -1) {
+    selectedAgents.value.splice(index, 1)
+  } else {
+    selectedAgents.value.push(agentId)
+  }
+}
+
+function removeAgent(agentId: string) {
+  const index = selectedAgents.value.indexOf(agentId)
+  if (index > -1) {
+    selectedAgents.value.splice(index, 1)
+  }
+}
+
+function validateForm(): boolean {
+  return !!(
+    selectedContact.value &&
+    form.value.address &&
+    form.value.appointmentDate &&
+    selectedAgents.value.length > 0
+  )
+}
+
+async function handleSubmit() {
+  if (!validateForm()) {
+    alert('Please fill in all required fields')
+    return
+  }
+
+  isSubmitting.value = true
+
+  try {
+    console.log('Updating appointment:', {
+      ...form.value,
+      contact: selectedContact.value,
+      agents: selectedAgents.value,
+    })
+
+    emit('updated')
+    emit('close')
+  } catch (error) {
+    console.error('Error updating appointment:', error)
+    alert(`Error updating appointment: ${error instanceof Error ? error.message : 'Unknown error'}`)
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
+function resetForm() {
+  form.value = {
+    address: '',
+    appointmentDate: '',
+    status: 'upcoming',
+  }
+  selectedContact.value = null
+  selectedAgents.value = []
+  searchQuery.value = ''
+  searchResults.value = []
+  showAgentDropdown.value = false
+  showAllSelectedAgents.value = false
+  isEditingAddress.value = false
+}
+
+function closeModal() {
+  resetForm()
+  emit('close')
+}
+
+watch(
+  () => props.isOpen,
+  (isOpen) => {
+    if (isOpen && props.appointment) {
+      loadAppointmentData(props.appointment)
+    } else if (!isOpen) {
+      resetForm()
+    }
+  },
+)
+
+onMounted(() => {
+  agentsStore.fetchAgents()
+})
+
+onUnmounted(() => {
+  if (searchTimeout.value) {
+    clearTimeout(searchTimeout.value)
+  }
+})
+</script>

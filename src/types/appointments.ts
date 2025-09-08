@@ -23,7 +23,6 @@ export const normalizeStatus = (
   dateISO?: string,
   cancelled?: boolean,
 ): AppointmentStatus => {
-  // Status field'ı yok, sadece is_cancelled var
   if (!dateISO) return 'upcoming'
   return getAppointmentStatus(dateISO, !!cancelled)
 }
@@ -35,28 +34,42 @@ export function toAppointment(
   const f = r.fields
   const status = normalizeStatus(undefined, f.appointment_date, f.is_cancelled)
 
+  const contactName = Array.isArray(f.contact_name) ? f.contact_name[0] : f.contact_name
+  const contactSurname = Array.isArray(f.contact_surname) ? f.contact_surname[0] : f.contact_surname
+  const contactEmail = Array.isArray(f.contact_email) ? f.contact_email[0] : f.contact_email
+  const contactPhone = Array.isArray(f.contact_phone) ? f.contact_phone[0] : f.contact_phone
+
   return {
     id: r.id,
-    address: f.appointment_address,
+    address: f.appointment_address ?? '',
     dateISO: f.appointment_date ?? '',
     status,
     agents: (f.agent_id ?? []).map((id) => ({
       id,
       name: agentIndex[id]?.agent_name ?? '',
-      themeColor: agentIndex[id]?.['A color'] ?? '#999',
+      themeColor: agentIndex[id]?.color ?? '#999',
     })),
     contact: {
       id: r.id,
-      fullName: (f.contact_name?.[0] ?? '') + ' ' + (f.contact_surname?.[0] ?? ''),
-      email: f.contact_email?.[0] ?? '',
-      phone: f.contact_phone?.[0]?.toString() ?? '',
+      fullName: `${contactName ?? ''} ${contactSurname ?? ''}`.trim(),
+      email: contactEmail ?? '',
+      phone: contactPhone?.toString() ?? '',
     },
   }
 }
 
 // Time formatting
-const dtf = new Intl.DateTimeFormat('en-GB', { dateStyle: 'short', timeStyle: 'short' })
-export const formatAppointmentTime = (iso: string) => dtf.format(new Date(iso)).replace(',', '')
+const dtf = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'Europe/Istanbul',
+})
+export const formatAppointmentTime = (iso: string) => {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (isNaN(date.getTime())) return ''
+  return dtf.format(date).replace(',', '')
+}
 
 export const getTimeUntilAppointment = (iso: string): string => {
   const now = Date.now()
@@ -86,10 +99,10 @@ export interface AppointmentFields {
   appointment_address: string
   appointment_date?: string
   is_cancelled?: boolean
-  contact_name?: string[]
-  contact_surname?: string[]
-  contact_email?: string[]
-  contact_phone?: number[]
+  contact_name?: string | string[]
+  contact_surname?: string | string[]
+  contact_email?: string | string[]
+  contact_phone?: number | number[]
   agent_id?: string[]
   agent_name?: string[]
   agent_surname?: string[]
@@ -117,7 +130,7 @@ export interface PaginationState {
   totalPages: number
 }
 
-// UI State for listing
+// UI State
 export interface AppointmentListState {
   appointments: Appointment[]
   agents: Agent[]
@@ -127,19 +140,17 @@ export interface AppointmentListState {
   error: string | null
 }
 
-// Helpers to build Airtable formula
 const esc = (s: string) => s.replace(/"/g, '\\"')
 
 export function buildFilterFormula(f: AppointmentFilters) {
   const parts: string[] = []
 
-  // Status: Airtable tarafında "Upcoming/Completed/Cancelled",
   // case-insensitive search
   if (f.status && f.status !== 'all') {
     parts.push(`LOWER({Status})="${f.status}"`)
   }
 
-  // Date range (optional)
+  // Date range
   if (f.dateFrom) parts.push(`IS_AFTER({Date}, DATETIME_PARSE("${esc(f.dateFrom)}"))`)
   if (f.dateTo) parts.push(`IS_BEFORE({Date}, DATETIME_PARSE("${esc(f.dateTo)}"))`)
 

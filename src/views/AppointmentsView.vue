@@ -1,62 +1,69 @@
 <template>
   <div class="min-h-screen bg-white">
-    <!-- Create Appointment Modal -->
     <CreateAppointmentModal
       :is-open="showCreateModal"
       @close="showCreateModal = false"
       @created="handleAppointmentCreated"
     />
-    <div class="px-6 py-4">
-      <!-- Header -->
-      <div class="flex items-center justify-between mb-3">
-        <!-- Agent Filters -->
-        <div class="flex items-center">
-          <button
-            v-for="agent in firstAgents"
-            :key="agent.id"
-            @click="toggleAgentFilter(agent.id)"
-            :class="[
-              'w-8 h-8 rounded-full flex items-center justify-center font-medium text-xs transition-all -ml-1 first:ml-0',
-              selectedAgents.has(agent.id)
-                ? 'ring-4 ring-pink-500 ring-offset-2'
-                : 'opacity-80 hover:opacity-100',
-            ]"
-            :style="{
-              backgroundColor: agent.themeColor,
-              color:
-                agent.themeColor === '#FDE047' || agent.themeColor === '#FEF3C7'
-                  ? '#000000'
-                  : '#FFFFFF',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06)',
-              border: selectedAgents.has(agent.id)
-                ? '3px solid #ec4899'
-                : '1px solid rgba(255,255,255,0.3)',
-            }"
-            :title="agent.name"
-          >
-            {{ getAgentInitials(agent.name) }}
-          </button>
 
-          <button
-            v-if="restAgentCount > 0"
-            @click="showMoreAgentsModal = true"
-            class="w-8 h-8 rounded-full bg-gray-300 text-gray-700 flex items-center justify-center text-xs font-medium -ml-1 hover:bg-gray-400 transition-colors cursor-pointer"
-            style="
-              box-shadow:
-                0 2px 4px rgba(0, 0, 0, 0.1),
-                0 1px 2px rgba(0, 0, 0, 0.06);
-              border: 1px solid rgba(0, 0, 0, 0.1);
-            "
-            title="More agents"
-          >
-            +{{ restAgentCount }}
-          </button>
-        </div>
+    <EditAppointmentModal
+      :is-open="showEditModal"
+      :appointment="selectedAppointment"
+      @close="showEditModal = false"
+      @updated="handleAppointmentUpdated"
+    />
+    <div class="px-4 sm:px-6 py-4">
+      <div
+        class="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-4 space-y-4 lg:space-y-0"
+      >
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full lg:w-auto">
+          <div class="flex items-center">
+            <button
+              v-for="agent in firstAgents"
+              :key="agent.id"
+              @click="toggleAgentFilter(agent.id)"
+              :class="[
+                'w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-medium text-xs sm:text-sm transition-all -ml-1 first:ml-0',
+                selectedAgents.has(agent.id)
+                  ? 'ring-4 ring-pink-500 ring-offset-2'
+                  : 'opacity-80 hover:opacity-100',
+              ]"
+              :style="{
+                backgroundColor: agent.themeColor,
+                color:
+                  agent.themeColor === '#FDE047' || agent.themeColor === '#FEF3C7'
+                    ? '#000000'
+                    : '#FFFFFF',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06)',
+                border: selectedAgents.has(agent.id)
+                  ? '3px solid #ec4899'
+                  : '1px solid rgba(255,255,255,0.3)',
+              }"
+              :title="agent.name"
+            >
+              {{ getAgentInitials(agent.name) }}
+            </button>
 
-        <div class="flex items-end justify-between w-full">
-          <div class="flex items-end gap-4 pl-2">
-            <!-- Status Filter-->
-            <div class="relative w-48 status-dropdown">
+            <button
+              v-if="restAgentCount > 0"
+              @click="showMoreAgentsModal = true"
+              class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-300 text-gray-700 flex items-center justify-center text-xs sm:text-sm font-medium -ml-1 hover:bg-gray-400 transition-colors cursor-pointer"
+              style="
+                box-shadow:
+                  0 2px 4px rgba(0, 0, 0, 0.1),
+                  0 1px 2px rgba(0, 0, 0, 0.06);
+                border: 1px solid rgba(0, 0, 0, 0.1);
+              "
+              title="More agents"
+            >
+              +{{ restAgentCount }}
+            </button>
+          </div>
+
+          <div
+            class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 sm:gap-4 w-full sm:w-auto"
+          >
+            <div class="relative w-full sm:w-48 status-dropdown">
               <button
                 @click="showStatusDropdown = !showStatusDropdown"
                 class="px-4 h-11 border border-gray-300 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm flex items-center justify-between"
@@ -78,7 +85,6 @@
                 </svg>
               </button>
 
-              <!-- Dropdown Menu -->
               <div
                 v-if="showStatusDropdown"
                 class="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 overflow-hidden"
@@ -98,8 +104,7 @@
                 </button>
               </div>
             </div>
-            <!-- Datepickers Filter -->
-            <div class="relative w-56">
+            <div class="relative w-full sm:w-56">
               <label
                 class="absolute left-3 top-1 text-xs text-gray-500 pointer-events-none z-10 bg-white px-1"
               >
@@ -110,7 +115,7 @@
                   v-model="dateFrom"
                   @change="applyFilters"
                   type="datetime-local"
-                  class="h-11 w-56 border border-gray-300 rounded-lg text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                  class="h-11 w-full border border-gray-300 rounded-lg text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                 />
                 <div
                   class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none"
@@ -132,7 +137,7 @@
               </div>
             </div>
 
-            <div class="relative w-56">
+            <div class="relative w-full sm:w-56">
               <label
                 class="absolute left-3 top-1 text-xs text-gray-500 pointer-events-none z-10 bg-white px-1"
               >
@@ -143,7 +148,7 @@
                   v-model="dateTo"
                   @change="applyFilters"
                   type="datetime-local"
-                  class="h-11 w-56 border border-gray-300 rounded-lg text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                  class="h-11 w-full border border-gray-300 rounded-lg text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                 />
                 <div
                   class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none"
@@ -165,42 +170,43 @@
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Search Filter -->
-          <div class="flex items-end pl-2">
-            <input
-              v-model="searchQuery"
-              @input="applyFilters"
-              type="text"
-              placeholder="Search..."
-              class="h-11 px-3 border border-gray-300 border-r-0 rounded-l-md text-sm w-[300px] focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
-            />
-            <button
-              @click="applyFilters"
-              class="h-11 w-11 border border-pink-500 rounded-r-md flex items-center justify-center text-pink-600 hover:bg-pink-600 hover:text-white transition-colors"
-              title="Search"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
-            </button>
-          </div>
+        <div class="flex items-end w-full sm:w-auto">
+          <input
+            v-model="searchQuery"
+            @input="applyFilters"
+            type="text"
+            placeholder="Search..."
+            class="h-11 px-3 border border-gray-300 border-r-0 rounded-l-md text-sm w-full sm:w-[300px] focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+          />
+          <button
+            @click="applyFilters"
+            class="h-11 w-11 border border-pink-500 rounded-r-md flex items-center justify-center text-pink-600 hover:bg-pink-600 hover:text-white transition-colors"
+            title="Search"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+          </button>
         </div>
       </div>
 
       <div class="border-t border-gray-300 mb-4"></div>
 
-      <div class="flex items-center justify-between mb-4">
+      <div
+        class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 space-y-3 sm:space-y-0"
+      >
         <p class="text-sm text-gray-600">{{ totalAppointments }} Appointments found.</p>
 
         <button
           @click="openCreateForm"
-          class="bg-pink-600 hover:bg-pink-700 text-white px-5 py-2.5 rounded-md text-sm flex items-center gap-2 shadow-sm"
+          class="bg-pink-600 hover:bg-pink-700 text-white px-4 sm:px-5 py-2.5 rounded-md text-sm flex items-center justify-center gap-2 shadow-sm w-full sm:w-auto"
         >
           <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center">
             <svg
@@ -217,7 +223,8 @@
               />
             </svg>
           </span>
-          Create Appointment
+          <span class="hidden sm:inline">Create Appointment</span>
+          <span class="sm:hidden">Create</span>
         </button>
       </div>
 
@@ -249,21 +256,20 @@
         </button>
       </div>
 
-      <!-- Appointments List -->
       <div v-else-if="paginatedAppointments.length > 0" class="space-y-2">
         <div
           v-for="(a, i) in paginatedAppointments"
           :key="a.id"
           :class="[
             i % 2 === 0 ? 'bg-gray-100' : 'bg-white',
-            'rounded-xl border border-gray-200 overflow-hidden',
+            'rounded-xl border border-gray-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow',
           ]"
+          @click="openEditModal(a)"
         >
-          <!-- Contact Info -->
-          <div class="grid grid-cols-[460px_1fr_300px_200px] items-center">
-            <div class="pl-12 pr-4 py-4">
-              <div class="flex items-center">
-                <div class="w-5 mr-3 flex flex-col gap-2 text-gray-500 items-center">
+          <div class="grid grid-cols-1 lg:grid-cols-[460px_1fr_300px_200px] items-center">
+            <div class="pl-4 sm:pl-12 pr-4 py-4">
+              <div class="flex items-start lg:items-center">
+                <div class="w-5 mr-3 flex flex-col gap-2 text-gray-500 items-center flex-shrink-0">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       stroke-linecap="round"
@@ -290,16 +296,17 @@
                   </svg>
                 </div>
 
-                <div class="min-w-0">
-                  <div class="font-semibold text-gray-900 truncate">{{ a.contact.fullName }}</div>
-                  <div class="text-sm text-gray-600 truncate">{{ a.contact.email }}</div>
-                  <div class="text-sm text-gray-600 truncate">{{ a.contact.phone }}</div>
+                <div class="min-w-0 flex-1">
+                  <div class="font-semibold text-gray-900 break-words">
+                    {{ a.contact.fullName }}
+                  </div>
+                  <div class="text-sm text-gray-600 break-words">{{ a.contact.email }}</div>
+                  <div class="text-sm text-gray-600 break-words">{{ a.contact.phone }}</div>
                 </div>
               </div>
             </div>
 
-            <!-- Appointment Address -->
-            <div class="px-4 py-4">
+            <div class="px-4 py-4 lg:border-l lg:border-gray-200">
               <div class="flex items-start gap-2 text-gray-800">
                 <svg
                   class="w-4 h-4 text-gray-500 shrink-0 mt-0.5"
@@ -318,9 +325,10 @@
               </div>
             </div>
 
-            <!-- Appointment Status + Date -->
-            <div class="px-4 py-4 flex items-center justify-start">
-              <div class="bg-pink-600 rounded-full h-10 pl-2 pr-3 flex items-center gap-2">
+            <div class="px-4 py-4 flex items-center justify-start lg:border-l lg:border-gray-200">
+              <div
+                class="bg-pink-600 rounded-full h-10 pl-2 pr-3 flex items-center gap-2 w-full lg:w-auto"
+              >
                 <span
                   :class="[
                     'bg-white rounded-full h-8 px-2 flex items-center gap-1 text-xs font-semibold',
@@ -349,17 +357,16 @@
               </div>
             </div>
 
-            <!-- Agents -->
-            <div class="p-4 flex items-center justify-center gap-0">
+            <div class="p-4 flex items-center justify-center gap-0 lg:border-l lg:border-gray-200">
               <div v-if="a.agents.length === 0" class="text-xs text-gray-500">No agents</div>
               <div
                 v-for="(ag, agIndex) in a.agents.slice(0, 4)"
                 :key="ag.id"
                 :class="[
-                  'w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold -ml-1 first:ml-0',
+                  'w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-white text-xs sm:text-sm font-semibold -ml-1 first:ml-0',
                   selectedAgents.has(ag.id) ? 'ring-4 ring-pink-500 ring-offset-2' : '',
                 ]"
-                @click="toggleAgentFilter(ag.id)"
+                @click.stop="toggleAgentFilter(ag.id)"
                 :style="{
                   backgroundColor: getAgentDisplayColor(ag, agIndex),
                   boxShadow: '0 2px 4px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06)',
@@ -373,8 +380,8 @@
               </div>
               <button
                 v-if="a.agents.length > 4"
-                @click="openAppointmentAgentsModal(a.agents)"
-                class="w-8 h-8 rounded-full bg-gray-300 text-gray-700 flex items-center justify-center text-xs font-medium -ml-1 hover:bg-gray-400 transition-colors cursor-pointer"
+                @click.stop="openAppointmentAgentsModal(a.agents)"
+                class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-300 text-gray-700 flex items-center justify-center text-xs sm:text-sm font-medium -ml-1 hover:bg-gray-400 transition-colors cursor-pointer"
                 style="
                   box-shadow:
                     0 2px 4px rgba(0, 0, 0, 0.1),
@@ -521,8 +528,8 @@
         </div>
       </div>
 
-      <div v-if="totalPages > 1" class="flex items-center justify-end mt-4">
-        <div class="flex items-center space-x-2">
+      <div v-if="totalPages > 1" class="flex items-center justify-center sm:justify-end mt-4">
+        <div class="flex items-center space-x-1 sm:space-x-2">
           <button
             @click="prevPage"
             :disabled="currentPage === 1"
@@ -568,7 +575,6 @@
       </div>
     </div>
 
-    <!-- More Agents Modal -->
     <div
       v-if="showMoreAgentsModal"
       class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
@@ -621,7 +627,6 @@
       </div>
     </div>
 
-    <!-- Appointment Agents Modal -->
     <div
       v-if="showAppointmentAgentsModal"
       class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
@@ -685,8 +690,13 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useAppointmentsStore } from '@/stores/appointments.store'
 import { useAgentsStore } from '@/stores/agents.store'
-import { formatAppointmentTime, getTimeUntilAppointment } from '@/types/appointments'
+import {
+  formatAppointmentTime,
+  getTimeUntilAppointment,
+  type Appointment,
+} from '@/types/appointments'
 import CreateAppointmentModal from '@/components/CreateAppointmentModal.vue'
+import EditAppointmentModal from '@/components/EditAppointmentModal.vue'
 
 const appointmentsStore = useAppointmentsStore()
 const agentsStore = useAgentsStore()
@@ -697,9 +707,11 @@ const dateFrom = ref('')
 const dateTo = ref('')
 const selectedAgents = ref(new Set<string>())
 const showCreateModal = ref(false)
+const showEditModal = ref(false)
 const showMoreAgentsModal = ref(false)
 const showAppointmentAgentsModal = ref(false)
 const showStatusDropdown = ref(false)
+const selectedAppointment = ref<Appointment | null>(null)
 const currentAppointmentAgents = ref<{ id: string; name: string; themeColor: string }[]>([])
 
 const statusOptions = [
@@ -713,7 +725,7 @@ const firstAgents = computed(() => {
   const agents = agentsStore.agentList?.slice(0, 5) || []
   return agents.map((agent, index) => {
     const fallbackColors = ['#FDE047', '#3B82F6', '#F97316', '#8B5CF6', '#10B981']
-    // Use fallback color if themeColor is #999 or empty
+
     const finalColor =
       agent.themeColor && agent.themeColor !== '#999' ? agent.themeColor : fallbackColors[index]
     return {
@@ -773,7 +785,7 @@ function getAgentDisplayColor(agent: any, index: number): string {
     '#0EA5E9',
     '#A855F7',
   ]
-  // Use fallback color if themeColor is #999 or empty
+
   return agent.themeColor && agent.themeColor !== '#999'
     ? agent.themeColor
     : fallbackColors[index % fallbackColors.length]
@@ -809,13 +821,12 @@ function applyFilters() {
     selectedAgents: Array.from(selectedAgents.value),
   })
 
-  // Update all filters first
+  // Update all filters
   appointmentsStore.setSearch(searchQuery.value)
   appointmentsStore.setStatus(statusFilter.value)
   appointmentsStore.setDateRange(dateFrom.value || undefined, dateTo.value || undefined)
   appointmentsStore.setAgentFilter(Array.from(selectedAgents.value))
 
-  // Then fetch with new filters
   appointmentsStore.fetchAppointments()
 }
 function setPage(p: number) {
@@ -832,8 +843,16 @@ function openCreateForm() {
 }
 
 function handleAppointmentCreated() {
-  // Refresh appointments list after creating new appointment
   appointmentsStore.fetchAppointments()
+}
+
+function handleAppointmentUpdated() {
+  appointmentsStore.fetchAppointments()
+}
+
+function openEditModal(appointment: Appointment) {
+  selectedAppointment.value = appointment
+  showEditModal.value = true
 }
 function fetchData() {
   appointmentsStore.initialize()
@@ -849,7 +868,6 @@ onMounted(async () => {
     }
   }
 
-  // Close dropdown when clicking outside
   document.addEventListener('click', (e) => {
     if (!(e.target as Element).closest('.status-dropdown')) {
       showStatusDropdown.value = false

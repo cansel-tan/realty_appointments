@@ -1,50 +1,49 @@
 <template>
   <div
     v-if="isOpen"
-    class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+    class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
     @click="closeModal"
   >
-    <div class="bg-gray-100 rounded-lg shadow-xl w-full max-w-md mx-4" @click.stop>
+    <div
+      class="bg-white rounded-lg shadow-xl w-full max-w-md mx-auto max-h-[90vh] overflow-y-auto"
+      @click.stop
+    >
       <!-- Header -->
-      <div class="flex items-center justify-center p-6 border-b border-gray-200">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center">
-            <svg
-              class="w-5 h-5 text-pink-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-              />
-            </svg>
-          </div>
-          <h2 class="text-xl font-semibold text-gray-900">Create an Appointment</h2>
-        </div>
+      <div class="flex items-center justify-between p-4 border-b border-gray-200">
+        <h2 class="text-lg font-semibold text-gray-900">Create Appointment</h2>
+        <button
+          @click="closeModal"
+          class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition-colors"
+        >
+          <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
       </div>
 
       <!-- Form -->
-      <form @submit.prevent="handleSubmit" class="p-6 space-y-4">
+      <form @submit.prevent="handleSubmit" class="p-4 space-y-4">
         <!-- Search Contact -->
         <div>
-          <div class="relative">
+          <div class="flex">
             <input
               v-model="searchQuery"
               @input="searchContacts"
               type="text"
               placeholder="Search"
-              class="w-full px-3 py-2 border border-gray-300 rounded-l-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+              class="flex-1 px-3 py-3 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-base"
               :class="{ 'border-red-500': errors.contact }"
             />
             <button
               type="button"
-              class="absolute right-0 top-0 h-full w-10 bg-black text-white rounded-r-md flex items-center justify-center hover:bg-gray-800"
+              class="px-4 py-3 bg-black text-white rounded-r-lg flex items-center justify-center hover:bg-gray-800 transition-colors"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   stroke-linecap="round"
                   stroke-linejoin="round"
@@ -101,12 +100,12 @@
               v-model="form.address"
               type="text"
               placeholder="Address"
-              class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+              class="w-full px-3 py-3 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-base"
               :class="{ 'border-red-500': errors.address }"
             />
             <div class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
               <svg
-                class="w-4 h-4 text-gray-500"
+                class="w-5 h-5 text-gray-500"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -129,7 +128,7 @@
             <button
               type="button"
               @click="toggleAgentDropdown"
-              class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md text-left focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+              class="w-full px-3 py-3 pr-10 border border-gray-300 rounded-lg text-left focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-base"
               :class="{ 'border-red-500': errors.agents }"
             >
               <span v-if="selectedAgents.length === 0" class="text-gray-500">Select Agent(s)</span>
@@ -139,7 +138,7 @@
             </button>
             <div class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
               <svg
-                class="w-4 h-4 text-gray-500"
+                class="w-5 h-5 text-gray-500"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -187,9 +186,9 @@
           </div>
 
           <!-- Selected Agents Display -->
-          <div v-if="selectedAgents.length > 0" class="mt-2">
+          <div v-if="selectedAgents.length > 0" class="mt-3">
             <!-- Show first 6 agents as bubbles -->
-            <div class="flex flex-wrap gap-2 mb-2">
+            <div class="flex flex-wrap gap-2 mb-3">
               <div
                 v-for="agentId in selectedAgents.slice(0, 6)"
                 :key="agentId"
@@ -201,7 +200,9 @@
                 >
                   {{ getAgentInitials(getAgentById(agentId)?.name || '') }}
                 </div>
-                <span class="font-medium">{{ getAgentById(agentId)?.name || '' }}</span>
+                <span class="font-medium text-gray-800">{{
+                  getAgentById(agentId)?.name || ''
+                }}</span>
                 <button
                   type="button"
                   @click="removeAgent(agentId)"
@@ -278,7 +279,7 @@
             <input
               v-model="form.appointmentDate"
               type="datetime-local"
-              class="w-full pl-3 pr-10 pt-3 pb-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+              class="w-full px-3 py-3 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm text-base [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
               :class="{ 'border-red-500': errors.appointmentDate }"
             />
             <div class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
@@ -303,18 +304,18 @@
         </div>
 
         <!-- Action Buttons -->
-        <div class="flex justify-end gap-3 pt-4">
+        <div class="flex flex-col sm:flex-row gap-3 pt-4">
           <button
             type="button"
             @click="closeModal"
-            class="px-4 py-2 bg-gray-800 text-white rounded-md hover:bg-gray-700 transition-colors"
+            class="w-full sm:w-auto px-4 py-3 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors text-base font-medium"
           >
             Cancel
           </button>
           <button
             type="submit"
             :disabled="isSubmitting"
-            class="px-4 py-2 bg-pink-600 text-white rounded-md hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            class="w-full sm:w-auto px-4 py-3 bg-pink-600 text-white rounded-lg hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-base font-medium"
           >
             {{ isSubmitting ? 'Creating...' : 'Create' }}
           </button>
@@ -367,7 +368,6 @@ const emit = defineEmits<{
 const agentsStore = useAgentsStore()
 const appointmentsStore = useAppointmentsStore()
 
-// Form state
 const form = ref<FormData>({
   address: '',
   appointmentDate: '',
@@ -382,7 +382,6 @@ const showAllSelectedAgents = ref(false)
 const isSubmitting = ref(false)
 const searchTimeout = ref<NodeJS.Timeout | null>(null)
 
-// Validation errors
 const errors = ref<Errors>({})
 
 // Computed
@@ -402,12 +401,10 @@ function getAgentById(id: string): Agent | undefined {
 }
 
 function searchContacts() {
-  // Clear previous timeout
   if (searchTimeout.value) {
     clearTimeout(searchTimeout.value)
   }
 
-  // Set new timeout for debounced search
   searchTimeout.value = setTimeout(async () => {
     if (searchQuery.value.trim().length < 2) {
       searchResults.value = []
@@ -415,13 +412,11 @@ function searchContacts() {
     }
 
     try {
-      // Search contacts from existing appointments
       const appointments = appointmentsStore.items || []
       const uniqueContacts = new Map<string, Contact>()
 
       appointments.forEach((appointment) => {
         const contact = appointment.contact
-        // Use fullName + email as unique key since IDs might be the same
         const uniqueKey = `${contact.fullName}-${contact.email}`
 
         if (!uniqueContacts.has(uniqueKey)) {
@@ -444,14 +439,13 @@ function searchContacts() {
       console.error('Error searching contacts:', error)
       searchResults.value = []
     }
-  }, 300) // 300ms debounce
+  }, 300)
 }
 
 function selectContact(contact: Contact) {
   selectedContact.value = contact
   searchQuery.value = contact.fullName
   searchResults.value = []
-  // Clear contact error when contact is selected
   if (errors.value.contact) {
     errors.value.contact = undefined
   }
@@ -487,16 +481,13 @@ function validateForm(): boolean {
   errors.value = {}
   let isValid = true
 
-  // Contact validation
   if (!selectedContact.value) {
     errors.value.contact = 'Please select a contact'
     isValid = false
   } else {
-    // Clear contact error if contact is selected
     errors.value.contact = undefined
   }
 
-  // Address validation
   if (!form.value.address.trim()) {
     errors.value.address = 'Address is required'
     isValid = false
@@ -505,13 +496,11 @@ function validateForm(): boolean {
     isValid = false
   }
 
-  // Agents validation
   if (selectedAgents.value.length === 0) {
     errors.value.agents = 'Please select at least one agent'
     isValid = false
   }
 
-  // Appointment date validation
   if (!form.value.appointmentDate) {
     errors.value.appointmentDate = 'Appointment date is required'
     isValid = false
@@ -539,7 +528,6 @@ async function handleSubmit() {
       throw new Error('No contact selected')
     }
 
-    // Prepare appointment data for Airtable using correct field names
     const appointmentData = {
       appointment_address: form.value.address,
       appointment_date: form.value.appointmentDate,
@@ -548,19 +536,16 @@ async function handleSubmit() {
 
     console.log('Creating appointment with data:', appointmentData)
 
-    // Call Airtable API
     const result = await createAirtableAppointment(appointmentData)
     console.log('Appointment created successfully:', result)
 
-    // Reset form
     resetForm()
 
-    // Emit events
     emit('created')
     emit('close')
   } catch (error) {
     console.error('Error creating appointment:', error)
-    // You could show an error message to the user here
+
     alert(`Error creating appointment: ${error instanceof Error ? error.message : 'Unknown error'}`)
   } finally {
     isSubmitting.value = false
@@ -586,7 +571,6 @@ function closeModal() {
   emit('close')
 }
 
-// Watch for modal close
 watch(
   () => props.isOpen,
   (isOpen) => {
@@ -596,12 +580,10 @@ watch(
   },
 )
 
-// Load agents on mount
 onMounted(() => {
   agentsStore.fetchAgents()
 })
 
-// Cleanup timeout on unmount
 onUnmounted(() => {
   if (searchTimeout.value) {
     clearTimeout(searchTimeout.value)
