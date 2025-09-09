@@ -1,5 +1,10 @@
 export type Agent = { id: string; name: string; themeColor: string }
-export type Contact = { id: string; fullName: string; email: string; phone: string }
+export type Contact = {
+  id: string
+  fullName: string
+  email: string
+  phone: string
+}
 export type AppointmentStatus = 'cancelled' | 'upcoming' | 'completed'
 export type Appointment = {
   id: string
@@ -8,11 +13,11 @@ export type Appointment = {
   status: AppointmentStatus
   agents: Agent[]
   contact: Contact
+  contact_id?: string[] // Add contact_id field
 }
 export const isUpcoming = (iso: string) => Date.now() < new Date(iso).getTime()
 export const isCompleted = (iso: string) => Date.now() > new Date(iso).getTime()
 
-// Status helpers
 export const getAppointmentStatus = (dateISO: string, cancelled: boolean): AppointmentStatus => {
   if (cancelled) return 'cancelled'
   return isUpcoming(dateISO) ? 'upcoming' : 'completed'
@@ -39,6 +44,9 @@ export function toAppointment(
   const contactEmail = Array.isArray(f.contact_email) ? f.contact_email[0] : f.contact_email
   const contactPhone = Array.isArray(f.contact_phone) ? f.contact_phone[0] : f.contact_phone
 
+  const cleanContactName = contactName?.replace(/\n/g, '').trim() || ''
+  const cleanContactSurname = contactSurname?.replace(/\n/g, '').trim() || ''
+
   return {
     id: r.id,
     address: f.appointment_address ?? '',
@@ -46,19 +54,19 @@ export function toAppointment(
     status,
     agents: (f.agent_id ?? []).map((id) => ({
       id,
-      name: agentIndex[id]?.agent_name ?? '',
+      name: `${agentIndex[id]?.agent_name ?? ''} ${agentIndex[id]?.agent_surname ?? ''}`.trim(),
       themeColor: agentIndex[id]?.color ?? '#999',
     })),
     contact: {
       id: r.id,
-      fullName: `${contactName ?? ''} ${contactSurname ?? ''}`.trim(),
-      email: contactEmail ?? '',
-      phone: contactPhone?.toString() ?? '',
+      fullName: `${cleanContactName} ${cleanContactSurname}`.trim() || 'Contact Name',
+      email: contactEmail ?? 'contact@example.com',
+      phone: contactPhone?.toString() ?? '000-000-0000',
     },
+    contact_id: f.contact_id ?? [], // Add contact_id from Airtable
   }
 }
 
-// Time formatting
 const dtf = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'short',
   timeStyle: 'short',
@@ -86,33 +94,32 @@ export const getTimeUntilAppointment = (iso: string): string => {
   return 'Soon'
 }
 
-// Field schemas
 export interface AgentFields {
   number: number
   agent_name: string
   agent_surname: string
   color: string
+  appointments?: string[]
 }
 
 export interface AppointmentFields {
-  appointment_id: number
+  appointment_id?: number
   appointment_address: string
   appointment_date?: string
   is_cancelled?: boolean
+  contact_id?: string[]
   contact_name?: string | string[]
   contact_surname?: string | string[]
   contact_email?: string | string[]
-  contact_phone?: number | number[]
+  contact_phone?: number | number[] | string | string[]
   agent_id?: string[]
   agent_name?: string[]
   agent_surname?: string[]
 }
 
-// Records (Airtable)
 export type AgentRecord = { id: string; fields: AgentFields; createdTime?: string }
 export type AppointmentRecord = { id: string; fields: AppointmentFields; createdTime?: string }
 
-// Filters
 export type StatusFilter = 'upcoming' | 'completed' | 'cancelled' | 'all'
 export interface AppointmentFilters {
   q: string
@@ -122,7 +129,6 @@ export interface AppointmentFilters {
   dateTo?: string
 }
 
-// Pagination
 export interface PaginationState {
   page: number
   pageSize: number
@@ -130,7 +136,6 @@ export interface PaginationState {
   totalPages: number
 }
 
-// UI State
 export interface AppointmentListState {
   appointments: Appointment[]
   agents: Agent[]
@@ -145,16 +150,13 @@ const esc = (s: string) => s.replace(/"/g, '\\"')
 export function buildFilterFormula(f: AppointmentFilters) {
   const parts: string[] = []
 
-  // case-insensitive search
   if (f.status && f.status !== 'all') {
     parts.push(`LOWER({Status})="${f.status}"`)
   }
 
-  // Date range
   if (f.dateFrom) parts.push(`IS_AFTER({Date}, DATETIME_PARSE("${esc(f.dateFrom)}"))`)
   if (f.dateTo) parts.push(`IS_BEFORE({Date}, DATETIME_PARSE("${esc(f.dateTo)}"))`)
 
-  // Free search
   if (f.q?.trim()) {
     const q = esc(f.q.trim().toLowerCase())
     parts.push(
@@ -162,7 +164,6 @@ export function buildFilterFormula(f: AppointmentFilters) {
     )
   }
 
-  // Agent filter
   if (f.agentIds?.length) {
     const ors = f.agentIds.map((id) => `FIND("${id}", ARRAYJOIN({Agents}))>0`)
     parts.push(`OR(${ors.join(',')})`)

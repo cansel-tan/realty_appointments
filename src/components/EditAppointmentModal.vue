@@ -8,17 +8,41 @@
       class="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-auto max-h-[90vh] overflow-y-auto"
       @click.stop
     >
-      <div class="flex items-center justify-between p-4 border-b border-gray-200">
-        <h2 class="text-lg font-semibold text-gray-900">Edit Appointment</h2>
+      <div class="flex items-center justify-center p-4 border-b border-gray-200 relative">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 flex items-center justify-center shadow-sm">
+            <svg
+              class="w-6 h-6 text-gray-500"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                class="text-gray-500"
+              />
+            </svg>
+          </div>
+          <h2 class="text-lg font-semibold text-gray-900">Edit the Appointment</h2>
+        </div>
         <button
           @click="closeModal"
-          class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition-colors"
+          class="absolute right-4 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-300 transition-colors shadow-sm"
         >
-          <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               stroke-linecap="round"
               stroke-linejoin="round"
-              stroke-width="2"
+              stroke-width="1.5"
               d="M6 18L18 6M6 6l12 12"
             />
           </svg>
@@ -178,7 +202,8 @@
 
           <div v-else class="relative">
             <input
-              v-model="form.address"
+              :value="form.address"
+              @input="updateAddress(($event.target as HTMLInputElement).value)"
               type="text"
               placeholder="Enter address..."
               class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
@@ -335,7 +360,8 @@
           <h3 class="text-sm font-medium text-gray-700 mb-3">Date & Time</h3>
           <div class="relative">
             <input
-              v-model="form.appointmentDate"
+              :value="form.appointmentDate"
+              @input="updateDate(($event.target as HTMLInputElement).value)"
               type="datetime-local"
               class="w-full pl-3 pr-10 pt-3 pb-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
             />
@@ -360,7 +386,8 @@
           <h3 class="text-sm font-medium text-gray-700 mb-3">Status</h3>
           <div class="relative">
             <select
-              v-model="form.status"
+              :value="form.status"
+              @change="updateStatus(($event.target as HTMLSelectElement).value)"
               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm appearance-none cursor-pointer"
             >
               <option
@@ -492,6 +519,8 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useAgentsStore } from '@/stores/agents.store'
 import { useAppointmentsStore } from '@/stores/appointments.store'
+import { useAppointmentFormStore } from '@/stores/appointment-form.store'
+import { useContactsStore } from '@/stores/contacts.store'
 import { formatAppointmentTime } from '@/types/appointments'
 import type { Appointment, Contact, Agent } from '@/types/appointments'
 
@@ -513,31 +542,75 @@ const emit = defineEmits<{
 
 const agentsStore = useAgentsStore()
 const appointmentsStore = useAppointmentsStore()
+const appointmentFormStore = useAppointmentFormStore()
+const contactsStore = useContactsStore()
 
-// Form state
-const form = ref<FormData>({
-  address: '',
-  appointmentDate: '',
-  status: 'upcoming',
-})
+const form = computed(() => ({
+  address: appointmentFormStore.formData.appointment_address,
+  appointmentDate: appointmentFormStore.formData.appointment_date
+    ? (() => {
+        const utcDate = new Date(appointmentFormStore.formData.appointment_date)
+        const localDate = new Date(utcDate.getTime() - utcDate.getTimezoneOffset() * 60000)
+        return localDate.toISOString().slice(0, 16)
+      })()
+    : '',
+  status: (() => {
+    if (appointmentFormStore.formData.is_cancelled) return 'cancelled'
+
+    if (appointmentFormStore.formData.appointment_date) {
+      const appointmentDate = new Date(appointmentFormStore.formData.appointment_date)
+      const now = new Date()
+      if (appointmentDate < now) return 'completed'
+    }
+
+    return 'upcoming'
+  })(),
+}))
 
 const selectedContact = ref<Contact | null>(null)
-const selectedAgents = ref<string[]>([])
+const selectedAgents = computed(() => appointmentFormStore.formData.agent_id || [])
 const searchQuery = ref('')
 const searchResults = ref<Contact[]>([])
 const showAgentDropdown = ref(false)
 const showAllSelectedAgents = ref(false)
-const isSubmitting = ref(false)
+const isSubmitting = computed(() => appointmentFormStore.loading)
 const searchTimeout = ref<NodeJS.Timeout | null>(null)
 const isEditingAddress = ref(false)
 
-// Computed
+function updateAddress(value: string) {
+  appointmentFormStore.updateField('appointment_address', value)
+}
+
+function updateDate(value: string) {
+  const localDate = new Date(value)
+  const utcISO = localDate.toISOString()
+  appointmentFormStore.updateField('appointment_date', utcISO)
+}
+
+function updateStatus(value: string) {
+  appointmentFormStore.updateField('is_cancelled', value === 'cancelled')
+}
+
+function selectContact(contact: Contact) {
+  selectedContact.value = contact
+  appointmentFormStore.setContact(contact.id)
+  searchQuery.value = contact.fullName
+  searchResults.value = []
+}
+
+function clearContact() {
+  selectedContact.value = null
+  appointmentFormStore.clearContact()
+  searchQuery.value = ''
+  searchResults.value = []
+}
+
 const availableAgents = computed(() => agentsStore.agentList || [])
 
 const statusOptions = computed(() => {
-  if (!form.value.appointmentDate) return []
+  if (!appointmentFormStore.formData.appointment_date) return []
 
-  const appointmentDate = new Date(form.value.appointmentDate)
+  const appointmentDate = new Date(appointmentFormStore.formData.appointment_date)
   const now = new Date()
   const isPast = appointmentDate < now
 
@@ -566,7 +639,6 @@ const relatedAppointments = computed(() => {
   )
 })
 
-// Methods
 function getAgentInitials(name: string): string {
   return name
     .split(' ')
@@ -585,37 +657,23 @@ function searchContacts() {
   }
 
   searchTimeout.value = setTimeout(() => {
-    if (searchQuery.value.trim()) {
-      const contacts = appointmentsStore.items?.map((appointment) => appointment.contact) || []
-      const uniqueContacts = contacts.filter(
-        (contact, index, self) => index === self.findIndex((c) => c.email === contact.email),
-      )
+    if (searchQuery.value.trim().length < 2) {
+      searchResults.value = []
+      return
+    }
 
-      searchResults.value = uniqueContacts.filter(
-        (contact) =>
-          contact.fullName.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-          contact.email.toLowerCase().includes(searchQuery.value.toLowerCase()),
-      )
-    } else {
+    try {
+      const filteredContacts = contactsStore.searchContacts(searchQuery.value)
+      searchResults.value = filteredContacts
+    } catch (error) {
+      console.error('Error searching contacts:', error)
       searchResults.value = []
     }
   }, 300)
 }
 
-function selectContact(contact: Contact) {
-  selectedContact.value = contact
-  searchQuery.value = ''
-  searchResults.value = []
-}
-
-function clearContact() {
-  selectedContact.value = null
-  searchQuery.value = ''
-  searchResults.value = []
-}
-
 function clearAddress() {
-  form.value.address = ''
+  updateAddress('')
   isEditingAddress.value = true
 }
 
@@ -624,48 +682,8 @@ function toggleAddressEdit() {
 }
 
 function loadAppointmentData(appointment: Appointment) {
-  let formattedDate = ''
-  if (appointment.dateISO) {
-    const date = new Date(appointment.dateISO)
-
-    if (!isNaN(date.getTime())) {
-      const year = date.getFullYear()
-      const month = String(date.getMonth() + 1).padStart(2, '0')
-      const day = String(date.getDate()).padStart(2, '0')
-      const hours = String(date.getHours()).padStart(2, '0')
-      const minutes = String(date.getMinutes()).padStart(2, '0')
-
-      formattedDate = `${year}-${month}-${day}T${hours}:${minutes}`
-    } else {
-      const altDate = new Date(appointment.dateISO.replace(' ', 'T'))
-      if (!isNaN(altDate.getTime())) {
-        const year = altDate.getFullYear()
-        const month = String(altDate.getMonth() + 1).padStart(2, '0')
-        const day = String(altDate.getDate()).padStart(2, '0')
-        const hours = String(altDate.getHours()).padStart(2, '0')
-        const minutes = String(altDate.getMinutes()).padStart(2, '0')
-
-        formattedDate = `${year}-${month}-${day}T${hours}:${minutes}`
-      }
-    }
-  } else {
-    const now = new Date()
-    const year = now.getFullYear()
-    const month = String(now.getMonth() + 1).padStart(2, '0')
-    const day = String(now.getDate()).padStart(2, '0')
-    const hours = String(now.getHours()).padStart(2, '0')
-    const minutes = String(now.getMinutes()).padStart(2, '0')
-
-    formattedDate = `${year}-${month}-${day}T${hours}:${minutes}`
-  }
-
-  form.value = {
-    address: appointment.address,
-    appointmentDate: formattedDate,
-    status: appointment.status,
-  }
+  appointmentFormStore.openEdit(appointment)
   selectedContact.value = appointment.contact
-  selectedAgents.value = appointment.agents.map((agent) => agent.id)
   isEditingAddress.value = false
 }
 
@@ -674,19 +692,15 @@ function toggleAgentDropdown() {
 }
 
 function toggleAgent(agentId: string) {
-  const index = selectedAgents.value.indexOf(agentId)
-  if (index > -1) {
-    selectedAgents.value.splice(index, 1)
+  if (selectedAgents.value.includes(agentId)) {
+    appointmentFormStore.removeAgent(agentId)
   } else {
-    selectedAgents.value.push(agentId)
+    appointmentFormStore.addAgent(agentId)
   }
 }
 
 function removeAgent(agentId: string) {
-  const index = selectedAgents.value.indexOf(agentId)
-  if (index > -1) {
-    selectedAgents.value.splice(index, 1)
-  }
+  appointmentFormStore.removeAgent(agentId)
 }
 
 function validateForm(): boolean {
@@ -704,39 +718,42 @@ async function handleSubmit() {
     return
   }
 
-  isSubmitting.value = true
-
   try {
-    console.log('Updating appointment:', {
-      ...form.value,
-      contact: selectedContact.value,
-      agents: selectedAgents.value,
-    })
-
-    emit('updated')
-    emit('close')
+    const success = await appointmentFormStore.save()
+    if (success) {
+      emit('updated')
+      emit('close')
+    }
   } catch (error) {
     console.error('Error updating appointment:', error)
     alert(`Error updating appointment: ${error instanceof Error ? error.message : 'Unknown error'}`)
-  } finally {
-    isSubmitting.value = false
   }
 }
 
 function resetForm() {
-  form.value = {
-    address: '',
-    appointmentDate: '',
-    status: 'upcoming',
-  }
+  appointmentFormStore.resetForm()
   selectedContact.value = null
-  selectedAgents.value = []
   searchQuery.value = ''
   searchResults.value = []
   showAgentDropdown.value = false
   showAllSelectedAgents.value = false
   isEditingAddress.value = false
 }
+
+watch(
+  () => props.appointment,
+  (newAppointment, oldAppointment) => {
+    if (newAppointment && newAppointment.id !== oldAppointment?.id) {
+      appointmentFormStore.openEdit(newAppointment)
+      selectedContact.value = newAppointment.contact
+    }
+  },
+  { immediate: true },
+)
+
+onMounted(() => {
+  contactsStore.initialize()
+})
 
 function closeModal() {
   resetForm()

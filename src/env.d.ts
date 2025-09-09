@@ -4,6 +4,7 @@ interface ImportMetaEnv {
   readonly VITE_AT_API_KEY: string
   readonly VITE_AT_BASE_ID: string
   readonly VITE_AT_TABLE: string
+  readonly VITE_AT_CONTACTS_TABLE: string
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv

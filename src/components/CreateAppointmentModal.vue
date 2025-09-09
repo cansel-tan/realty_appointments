@@ -8,27 +8,48 @@
       class="bg-white rounded-lg shadow-xl w-full max-w-md mx-auto max-h-[90vh] overflow-y-auto"
       @click.stop
     >
-      <!-- Header -->
-      <div class="flex items-center justify-between p-4 border-b border-gray-200">
-        <h2 class="text-lg font-semibold text-gray-900">Create Appointment</h2>
+      <div class="flex items-center justify-center p-4 border-b border-gray-200 relative">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 flex items-center justify-center shadow-sm">
+            <svg
+              class="w-6 h-6 text-gray-500"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                class="text-gray-500"
+              />
+            </svg>
+          </div>
+          <h2 class="text-lg font-semibold text-gray-900">Create An Appointment</h2>
+        </div>
         <button
           @click="closeModal"
-          class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition-colors"
+          class="absolute right-4 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-300 transition-colors shadow-sm"
         >
-          <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               stroke-linecap="round"
               stroke-linejoin="round"
-              stroke-width="2"
+              stroke-width="1.5"
               d="M6 18L18 6M6 6l12 12"
             />
           </svg>
         </button>
       </div>
 
-      <!-- Form -->
       <form @submit.prevent="handleSubmit" class="p-4 space-y-4">
-        <!-- Search Contact -->
         <div>
           <div class="flex">
             <input
@@ -54,7 +75,6 @@
             </button>
           </div>
 
-          <!-- Contact Search Results -->
           <div
             v-if="searchResults.length > 0"
             class="mt-2 max-h-40 overflow-y-auto border border-gray-200 rounded-md"
@@ -70,7 +90,6 @@
             </div>
           </div>
 
-          <!-- Selected Contact -->
           <div v-if="selectedContact" class="mt-2 p-2 bg-pink-50 rounded-md">
             <div class="flex items-center justify-between">
               <div>
@@ -93,7 +112,6 @@
           <p v-if="errors.contact" class="mt-1 text-sm text-red-600">{{ errors.contact }}</p>
         </div>
 
-        <!-- Address -->
         <div>
           <div class="relative">
             <input
@@ -122,7 +140,6 @@
           <p v-if="errors.address" class="mt-1 text-sm text-red-600">{{ errors.address }}</p>
         </div>
 
-        <!-- Agent Selection -->
         <div>
           <div class="relative">
             <button
@@ -153,7 +170,6 @@
             </div>
           </div>
 
-          <!-- Agent Dropdown -->
           <div
             v-if="showAgentDropdown"
             class="mt-2 max-h-40 overflow-y-auto border border-gray-200 rounded-md"
@@ -185,9 +201,7 @@
             </div>
           </div>
 
-          <!-- Selected Agents Display -->
           <div v-if="selectedAgents.length > 0" class="mt-3">
-            <!-- Show first 6 agents as bubbles -->
             <div class="flex flex-wrap gap-2 mb-3">
               <div
                 v-for="agentId in selectedAgents.slice(0, 6)"
@@ -220,7 +234,6 @@
               </div>
             </div>
 
-            <!-- Show remaining count if more than 6 -->
             <div
               v-if="selectedAgents.length > 6"
               class="text-sm text-gray-600 bg-gray-50 px-3 py-2 rounded-lg"
@@ -235,7 +248,6 @@
               </button>
             </div>
 
-            <!-- Show all agents when expanded -->
             <div
               v-if="showAllSelectedAgents && selectedAgents.length > 6"
               class="mt-2 flex flex-wrap gap-2"
@@ -273,7 +285,6 @@
           <p v-if="errors.agents" class="mt-1 text-sm text-red-600">{{ errors.agents }}</p>
         </div>
 
-        <!-- Appointment Date -->
         <div>
           <div class="relative">
             <input
@@ -303,8 +314,7 @@
           </p>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="flex flex-col sm:flex-row gap-3 pt-4">
+        <div class="flex flex-col sm:flex-row gap-3 pt-4 justify-end">
           <button
             type="button"
             @click="closeModal"
@@ -329,6 +339,7 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useAgentsStore } from '@/stores/agents.store'
 import { useAppointmentsStore } from '@/stores/appointments.store'
+import { useContactsStore } from '@/stores/contacts.store'
 import { createAirtableAppointment } from '@/services/appointments.service'
 
 interface Contact {
@@ -367,6 +378,7 @@ const emit = defineEmits<{
 
 const agentsStore = useAgentsStore()
 const appointmentsStore = useAppointmentsStore()
+const contactsStore = useContactsStore()
 
 const form = ref<FormData>({
   address: '',
@@ -384,10 +396,8 @@ const searchTimeout = ref<NodeJS.Timeout | null>(null)
 
 const errors = ref<Errors>({})
 
-// Computed
 const availableAgents = computed(() => agentsStore.agentList || [])
 
-// Methods
 function getAgentInitials(name: string): string {
   return name
     .split(' ')
@@ -412,28 +422,12 @@ function searchContacts() {
     }
 
     try {
-      const appointments = appointmentsStore.items || []
-      const uniqueContacts = new Map<string, Contact>()
+      console.log('Searching for:', searchQuery.value)
+      console.log('Contacts store contacts:', contactsStore.contacts)
+      console.log('Contacts store loading:', contactsStore.loading)
 
-      appointments.forEach((appointment) => {
-        const contact = appointment.contact
-        const uniqueKey = `${contact.fullName}-${contact.email}`
-
-        if (!uniqueContacts.has(uniqueKey)) {
-          uniqueContacts.set(uniqueKey, contact)
-        }
-      })
-
-      const allContacts = Array.from(uniqueContacts.values())
-      const query = searchQuery.value.toLowerCase()
-
-      const filteredContacts = allContacts.filter(
-        (contact) =>
-          contact.fullName.toLowerCase().includes(query) ||
-          contact.email.toLowerCase().includes(query) ||
-          contact.phone.includes(query),
-      )
-
+      const filteredContacts = contactsStore.searchContacts(searchQuery.value)
+      console.log('Filtered contacts:', filteredContacts)
       searchResults.value = filteredContacts
     } catch (error) {
       console.error('Error searching contacts:', error)
@@ -528,10 +522,15 @@ async function handleSubmit() {
       throw new Error('No contact selected')
     }
 
+    const localDate = new Date(form.value.appointmentDate)
+    const appointmentISO = localDate.toISOString()
+
     const appointmentData = {
       appointment_address: form.value.address,
-      appointment_date: form.value.appointmentDate,
+      appointment_date: appointmentISO,
       is_cancelled: false,
+      contact_id: [selectedContact.value.id],
+      agent_id: selectedAgents.value,
     }
 
     console.log('Creating appointment with data:', appointmentData)
@@ -582,6 +581,7 @@ watch(
 
 onMounted(() => {
   agentsStore.fetchAgents()
+  contactsStore.fetchContacts()
 })
 
 onUnmounted(() => {

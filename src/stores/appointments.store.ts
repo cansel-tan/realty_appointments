@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import { listAirtableAppointments, type AirtableRecord } from '../services/appointments.service'
-import { type AppointmentFields } from '../types/appointments'
+import { type AppointmentFields, toAppointment } from '../types/appointments'
 import { useAgentsStore } from './agents.store'
 
 export interface Appointment {
@@ -34,58 +34,11 @@ const getAgentInitials = (name: string): string => {
     .slice(0, 2)
 }
 
-const mapRec = (r: AirtableRecord<AppointmentFields>): Appointment => {
-  const now = Date.now()
-  const appointmentTime = r.fields.appointment_date
-    ? new Date(r.fields.appointment_date).getTime()
-    : now
-  let status: 'cancelled' | 'upcoming' | 'completed' = 'upcoming'
-
-  if (r.fields.is_cancelled) {
-    status = 'cancelled'
-  } else if (appointmentTime < now) {
-    status = 'completed'
-  } else {
-    status = 'upcoming'
-  }
-
-  const contactName = Array.isArray(r.fields.contact_name)
-    ? r.fields.contact_name[0]
-    : r.fields.contact_name
-  const contactSurname = Array.isArray(r.fields.contact_surname)
-    ? r.fields.contact_surname[0]
-    : r.fields.contact_surname
-  const contactEmail = Array.isArray(r.fields.contact_email)
-    ? r.fields.contact_email[0]
-    : r.fields.contact_email
-  const contactPhone = Array.isArray(r.fields.contact_phone)
-    ? r.fields.contact_phone[0]
-    : r.fields.contact_phone
-
-  return {
-    id: r.id,
-    contact: {
-      fullName: `${contactName || ''} ${contactSurname || ''}`.trim(),
-      email: contactEmail || '',
-      phone: String(contactPhone || ''),
-    },
-    address: r.fields.appointment_address || '',
-    status,
-    dateISO: r.fields.appointment_date || '',
-    agents: (r.fields.agent_id || []).map((id: string, index: number) => {
-      const agentName = Array.isArray(r.fields.agent_name)
-        ? r.fields.agent_name[index]
-        : r.fields.agent_name
-      const agentSurname = Array.isArray(r.fields.agent_surname)
-        ? r.fields.agent_surname[index]
-        : r.fields.agent_surname
-      return {
-        id: id,
-        name: `${agentName || ''} ${agentSurname || ''}`.trim(),
-        themeColor: '#999',
-      }
-    }),
-  }
+const mapRec = (
+  r: AirtableRecord<AppointmentFields>,
+  agentIndex: Record<string, any>,
+): Appointment => {
+  return toAppointment(r, agentIndex)
 }
 
 export const useAppointmentsStore = defineStore('appointments', () => {
@@ -136,7 +89,6 @@ export const useAppointmentsStore = defineStore('appointments', () => {
     loading.value = true
     error.value = null
     try {
-      // Reset pagination
       pagination.value.page = 1
       pagination.value.airtableOffset = undefined
 
@@ -145,20 +97,11 @@ export const useAppointmentsStore = defineStore('appointments', () => {
         from: filters.value.from,
         to: filters.value.to,
         offset: pagination.value.airtableOffset,
+        sort: [{ field: 'appointment_date', direction: 'desc' }],
       })
 
       let filteredItems = res.records.map((record) => {
-        const appointment = mapRec(record)
-        appointment.agents = appointment.agents.map((agent) => {
-          const agentData = agentsStore.agentById(agent.id)
-          return {
-            ...agent,
-            id: agentData?.id || agent.id,
-            name: agentData?.name || agent.name,
-            themeColor: agentData?.themeColor || '#999',
-          }
-        })
-        return appointment
+        return mapRec(record, agentsStore.agentIndex)
       })
 
       if (filters.value.agentIds.length > 0) {
@@ -187,7 +130,6 @@ export const useAppointmentsStore = defineStore('appointments', () => {
         })
       }
 
-      // search filtering (case insensitive)
       if (filters.value.q.trim()) {
         const searchTerm = filters.value.q.toLowerCase().trim()
         filteredItems = filteredItems.filter((appointment) => {
@@ -205,7 +147,6 @@ export const useAppointmentsStore = defineStore('appointments', () => {
         })
       }
 
-      // from newest to oldest date
       filteredItems.sort((a, b) => new Date(b.dateISO).getTime() - new Date(a.dateISO).getTime())
 
       items.value = filteredItems
@@ -234,17 +175,14 @@ export const useAppointmentsStore = defineStore('appointments', () => {
   }
 
   return {
-    // State
     items,
     loading,
     error,
     pagination,
     filters,
 
-    // Computed
     paginatedAppointments,
 
-    // Actions
     setSearch,
     setStatus,
     setDateRange,

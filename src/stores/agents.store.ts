@@ -12,12 +12,10 @@ const update = async (table: string, id: string, fields: any) => {
 }
 
 export const useAgentsStore = defineStore('agents', () => {
-  // State
   const agents = ref<AgentRecord[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  // Computed
   const agentList = computed(() => {
     return agents.value.map((record) => {
       return {
@@ -31,7 +29,10 @@ export const useAgentsStore = defineStore('agents', () => {
   const agentIndex = computed(() => {
     const index: Record<string, AgentFields> = {}
     agents.value.forEach((agent) => {
-      index[agent.id] = agent.fields
+      index[agent.id] = {
+        ...agent.fields,
+        appointments: agent.fields.appointments || [],
+      }
     })
     return index
   })
@@ -49,7 +50,6 @@ export const useAgentsStore = defineStore('agents', () => {
     }
   })
 
-  // Actions
   async function fetchAgents() {
     loading.value = true
     error.value = null
@@ -76,7 +76,6 @@ export const useAgentsStore = defineStore('agents', () => {
     try {
       const newAgent = await create(import.meta.env.VITE_AIRTABLE_TABLE_AGENTS as string, agentData)
 
-      // Add to local state
       agents.value.push(newAgent)
 
       return newAgent
@@ -100,7 +99,6 @@ export const useAgentsStore = defineStore('agents', () => {
         agentData,
       )
 
-      // Update local state
       const index = agents.value.findIndex((agent) => agent.id === id)
       if (index !== -1) {
         agents.value[index] = updatedAgent
@@ -126,7 +124,7 @@ export const useAgentsStore = defineStore('agents', () => {
 
   function getAgentColor(id: string): string {
     const agent = agents.value.find((a) => a.id === id)
-    return agent?.fields['A color'] || '#999'
+    return agent?.fields.color || '#999'
   }
 
   function searchAgents(query: string): Agent[] {
@@ -140,23 +138,19 @@ export const useAgentsStore = defineStore('agents', () => {
     error.value = null
   }
 
-  // Initialize
   async function initialize() {
     await fetchAgents()
   }
 
   return {
-    // State
     agents,
     loading,
     error,
 
-    // Computed
     agentList,
     agentIndex,
     agentById,
 
-    // Actions
     fetchAgents,
     createAgent,
     updateAgent,

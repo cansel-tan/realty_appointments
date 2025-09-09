@@ -67,10 +67,19 @@ export async function listAirtableAppointments(opts: {
   pageSize?: number
   offset?: string
   view?: string
+  sort?: Array<{ field: string; direction?: 'asc' | 'desc' }>
 }) {
   const params = new URLSearchParams()
   if (opts.pageSize) params.set('pageSize', String(opts.pageSize))
   if (opts.view) params.set('view', opts.view)
+  if (opts.sort && opts.sort.length > 0) {
+    opts.sort.forEach((sortItem, index) => {
+      params.set(`sort[${index}][field]`, sortItem.field)
+      if (sortItem.direction) {
+        params.set(`sort[${index}][direction]`, sortItem.direction)
+      }
+    })
+  }
   const formula = buildFormula(opts)
   if (formula) params.set('filterByFormula', formula)
   if (opts.offset) params.set('offset', opts.offset)
@@ -100,43 +109,15 @@ export async function listAirtableAgents() {
 export async function createAirtableAppointment(fields: AppointmentFields) {
   if (!API_KEY) throw new Error('API key not configured')
 
-  console.log('🔑 API Key (first 10 chars):', API_KEY?.substring(0, 10) + '...')
-  console.log('🔑 Base ID:', BASE_ID)
-  console.log('🔑 Table name:', APPOINTMENTS_TABLE)
-  console.log('🔑 Full URL:', `${API}/${BASE_ID}/${encodeURIComponent(APPOINTMENTS_TABLE)}`)
-
-  // First, let's test if we can access the table at all
-  console.log('🧪 Testing table access...')
-
-  try {
-    const testRes = await fetch(
-      `${API}/${BASE_ID}/${encodeURIComponent(APPOINTMENTS_TABLE)}?maxRecords=1`,
-      {
-        headers: { Authorization: `Bearer ${API_KEY}` },
-      },
-    )
-    console.log('🧪 Table access test status:', testRes.status)
-    if (!testRes.ok) {
-      const error = await testRes.json()
-      console.error('🧪 Table access error:', error)
-    }
-  } catch (e) {
-    console.error('🧪 Table access exception:', e)
-  }
-
-  // Test with minimal data first
-  const testData = {
+  const appointmentData = {
     records: [
       {
-        fields: {
-          appointment_address: 'Test Address',
-          is_cancelled: false,
-        },
+        fields: fields,
       },
     ],
   }
 
-  console.log('🧪 Testing with minimal data:', testData)
+  console.log('Creating appointment with data:', appointmentData)
 
   const res = await fetch(`${API}/${BASE_ID}/${encodeURIComponent(APPOINTMENTS_TABLE)}`, {
     method: 'POST',
@@ -144,7 +125,7 @@ export async function createAirtableAppointment(fields: AppointmentFields) {
       Authorization: `Bearer ${API_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(testData),
+    body: JSON.stringify(appointmentData),
   })
 
   if (!res.ok) {
@@ -153,6 +134,5 @@ export async function createAirtableAppointment(fields: AppointmentFields) {
   }
 
   const result = await res.json()
-  // Airtable returns { records: [...] }, we need the first record
   return result.records[0] as AirtableRecord<AppointmentFields>
 }

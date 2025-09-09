@@ -478,7 +478,7 @@
             <div class="flex items-center space-x-3">
               <span
                 :class="[
-                  'px-2 py-1 rounded-full text-xs font-medium text-white',
+                  'w-5 h-5 rounded-full text-xs font-medium text-white',
                   {
                     'bg-red-500': a.status === 'cancelled',
                     'bg-green-500': a.status === 'completed',
@@ -821,7 +821,6 @@ function applyFilters() {
     selectedAgents: Array.from(selectedAgents.value),
   })
 
-  // Update all filters
   appointmentsStore.setSearch(searchQuery.value)
   appointmentsStore.setStatus(statusFilter.value)
   appointmentsStore.setDateRange(dateFrom.value || undefined, dateTo.value || undefined)

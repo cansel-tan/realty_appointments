@@ -1,48 +1,38 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import { create, update } from '@/api/airtable'
-import type { 
-  Appointment, 
-  AppointmentFields, 
-  AgentRecord 
-} from '@/types/appointments'
+import type { Appointment, AppointmentFields, AgentRecord } from '@/types/appointments'
 import { normalizeStatus } from '@/types/appointments'
 
 export const useAppointmentFormStore = defineStore('appointmentForm', () => {
-  // State
   const isOpen = ref(false)
   const isEditing = ref(false)
   const currentAppointment = ref<Appointment | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
-  
-  // Form data
+
   const formData = ref<AppointmentFields>({
-    Address: '',
-    Date: '',
-    Status: 'Upcoming',
-    Cancelled: false,
-    ContactName: '',
-    ContactEmail: '',
-    ContactPhone: '',
-    Agents: []
+    appointment_id: 0,
+    appointment_address: '',
+    appointment_date: '',
+    is_cancelled: false,
+    contact_id: [],
+    agent_id: [],
   })
 
-  // Validation
   const validationErrors = ref<Record<string, string>>({})
 
-  // Computed
   const isFormValid = computed(() => {
-    return Object.keys(validationErrors.value).length === 0 && 
-           formData.value.Address.trim() !== '' &&
-           formData.value.ContactName.trim() !== ''
+    return (
+      Object.keys(validationErrors.value).length === 0 &&
+      formData.value.appointment_address.trim() !== ''
+    )
   })
 
   const canSave = computed(() => {
     return isFormValid.value && !loading.value
   })
 
-  // Actions
   function openCreate() {
     isOpen.value = true
     isEditing.value = false
@@ -69,71 +59,45 @@ export const useAppointmentFormStore = defineStore('appointmentForm', () => {
 
   function resetForm() {
     formData.value = {
-      Address: '',
-      Date: '',
-      Status: 'Upcoming',
-      Cancelled: false,
-      ContactName: '',
-      ContactEmail: '',
-      ContactPhone: '',
-      Agents: []
+      appointment_id: 0,
+      appointment_address: '',
+      appointment_date: '',
+      is_cancelled: false,
+      contact_id: [],
+      agent_id: [],
     }
   }
 
   function loadAppointmentData(appointment: Appointment) {
     formData.value = {
-      Address: appointment.address,
-      Date: appointment.dateISO,
-      Status: appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1),
-      Cancelled: appointment.status === 'cancelled',
-      ContactName: appointment.contact.fullName,
-      ContactEmail: appointment.contact.email,
-      ContactPhone: appointment.contact.phone,
-      Agents: appointment.agents.map(agent => agent.id)
+      appointment_id: 0,
+      appointment_address: appointment.address,
+      appointment_date: appointment.dateISO,
+      is_cancelled: appointment.status === 'cancelled',
+      contact_id: appointment.contact_id ?? [],
+      agent_id: appointment.agents.map((agent) => agent.id),
     }
   }
 
   function validateForm() {
     const errors: Record<string, string> = {}
 
-    if (!formData.value.Address.trim()) {
+    if (!formData.value.appointment_address.trim()) {
       errors.address = 'Address is required'
     }
 
-    if (!formData.value.ContactName.trim()) {
-      errors.contactName = 'Contact name is required'
-    }
-
-    if (!formData.value.Date) {
+    if (!formData.value.appointment_date) {
       errors.date = 'Date is required'
     } else {
-      const appointmentDate = new Date(formData.value.Date)
+      const appointmentDate = new Date(formData.value.appointment_date)
       const now = new Date()
-      if (appointmentDate < now && !formData.value.Cancelled) {
+      if (appointmentDate < now && !formData.value.is_cancelled) {
         errors.date = 'Appointment date cannot be in the past'
       }
     }
 
-    if (formData.value.ContactEmail && !isValidEmail(formData.value.ContactEmail)) {
-      errors.contactEmail = 'Please enter a valid email address'
-    }
-
-    if (formData.value.ContactPhone && !isValidPhone(formData.value.ContactPhone)) {
-      errors.contactPhone = 'Please enter a valid phone number'
-    }
-
     validationErrors.value = errors
     return Object.keys(errors).length === 0
-  }
-
-  function isValidEmail(email: string): boolean {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    return emailRegex.test(email)
-  }
-
-  function isValidPhone(phone: string): boolean {
-    const phoneRegex = /^[\+]?[0-9\s\-\(\)]{10,}$/
-    return phoneRegex.test(phone)
   }
 
   async function save() {
@@ -145,31 +109,22 @@ export const useAppointmentFormStore = defineStore('appointmentForm', () => {
     error.value = null
 
     try {
-      const appointmentData = { ...formData.value }
-      
-      // Normalize status based on date and cancelled flag
+      const { appointment_id, ...appointmentData } = formData.value
+
       const normalizedStatus = normalizeStatus(
-        appointmentData.Status,
-        appointmentData.Date,
-        appointmentData.Cancelled
+        undefined,
+        appointmentData.appointment_date,
+        appointmentData.is_cancelled,
       )
-      
-      // Update status to normalized value
-      appointmentData.Status = normalizedStatus.charAt(0).toUpperCase() + normalizedStatus.slice(1)
 
       if (isEditing.value && currentAppointment.value) {
-        // Update existing appointment
         await update<AppointmentFields>(
-          import.meta.env.VITE_AIRTABLE_TABLE_APPOINTMENTS as string,
+          import.meta.env.VITE_AT_TABLE as string,
           currentAppointment.value.id,
-          appointmentData
+          appointmentData,
         )
       } else {
-        // Create new appointment
-        await create<AppointmentFields>(
-          import.meta.env.VITE_AIRTABLE_TABLE_APPOINTMENTS as string,
-          appointmentData
-        )
+        await create<AppointmentFields>(import.meta.env.VITE_AT_TABLE as string, appointmentData)
       }
 
       close()
@@ -190,24 +145,30 @@ export const useAppointmentFormStore = defineStore('appointmentForm', () => {
 
   function updateField<K extends keyof AppointmentFields>(field: K, value: AppointmentFields[K]) {
     formData.value[field] = value
-    // Clear validation error for this field
     if (validationErrors.value[field]) {
       delete validationErrors.value[field]
     }
   }
 
   function addAgent(agentId: string) {
-    if (!formData.value.Agents.includes(agentId)) {
-      formData.value.Agents.push(agentId)
+    if (!formData.value.agent_id?.includes(agentId)) {
+      formData.value.agent_id = [...(formData.value.agent_id || []), agentId]
     }
   }
 
   function removeAgent(agentId: string) {
-    formData.value.Agents = formData.value.Agents.filter(id => id !== agentId)
+    formData.value.agent_id = (formData.value.agent_id || []).filter((id) => id !== agentId)
+  }
+
+  function setContact(contactId: string) {
+    formData.value.contact_id = [contactId]
+  }
+
+  function clearContact() {
+    formData.value.contact_id = []
   }
 
   return {
-    // State
     isOpen,
     isEditing,
     currentAppointment,
@@ -215,12 +176,10 @@ export const useAppointmentFormStore = defineStore('appointmentForm', () => {
     error,
     formData,
     validationErrors,
-    
-    // Computed
+
     isFormValid,
     canSave,
-    
-    // Actions
+
     openCreate,
     openEdit,
     close,
@@ -230,6 +189,8 @@ export const useAppointmentFormStore = defineStore('appointmentForm', () => {
     clearErrors,
     updateField,
     addAgent,
-    removeAgent
+    removeAgent,
+    setContact,
+    clearContact,
   }
 })
