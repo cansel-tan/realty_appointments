@@ -110,31 +110,11 @@
               >
                 From
               </label>
-              <div class="relative">
-                <input
-                  v-model="dateFrom"
-                  @change="applyFilters"
-                  type="datetime-local"
-                  class="h-11 w-full border border-gray-300 rounded-lg text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
-                />
-                <div
-                  class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none"
-                >
-                  <svg
-                    class="w-5 h-5 text-gray-500"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                </div>
-              </div>
+              <BaseDatePicker
+                v-model="dateFrom"
+                @change="applyFilters"
+                class="h-14 w-full text-sm pt-4"
+              />
             </div>
 
             <div class="relative w-full sm:w-56">
@@ -143,46 +123,26 @@
               >
                 To
               </label>
-              <div class="relative">
-                <input
-                  v-model="dateTo"
-                  @change="applyFilters"
-                  type="datetime-local"
-                  class="h-11 w-full border border-gray-300 rounded-lg text-sm pl-3 pr-10 pt-5 pb-1 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
-                />
-                <div
-                  class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none"
-                >
-                  <svg
-                    class="w-5 h-5 text-gray-500"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                </div>
-              </div>
+              <BaseDatePicker
+                v-model="dateTo"
+                @change="applyFilters"
+                class="h-14 w-full text-sm pt-4"
+              />
             </div>
           </div>
         </div>
 
         <div class="flex items-end w-full sm:w-auto">
-          <input
+          <BaseInput
             v-model="searchQuery"
             @input="applyFilters"
             type="text"
             placeholder="Search..."
-            class="h-11 px-3 border border-gray-300 border-r-0 rounded-l-md text-sm w-full sm:w-[300px] focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+            class="h-11 border-r-0 rounded-l-lg text-sm w-full sm:w-[300px] focus:ring-pink-500 focus:border-pink-500 -mr-4 pr-8"
           />
           <button
             @click="applyFilters"
-            class="h-11 w-11 border border-pink-500 rounded-r-md flex items-center justify-center text-pink-600 hover:bg-pink-600 hover:text-white transition-colors"
+            class="h-11 w-11 border border-pink-500 sm:h-[43px] rounded-r-lg flex items-center justify-center text-pink-600 hover:bg-pink-600 hover:text-white transition-colors bg-white -ml-4"
             title="Search"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -754,6 +714,7 @@ import {
 } from '@/types/appointments'
 import CreateAppointmentModal from '@/components/CreateAppointmentModal.vue'
 import EditAppointmentModal from '@/components/EditAppointmentModal.vue'
+import { BaseInput, BaseSelect, BaseDatePicker, BaseButton } from '@/components/base'
 
 const appointmentsStore = useAppointmentsStore()
 const agentsStore = useAgentsStore()
