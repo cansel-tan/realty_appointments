@@ -53,7 +53,12 @@
         <div class="bg-gray-50 rounded-lg p-4">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-medium text-gray-700">Contact Information</h3>
-            <button type="button" @click="clearContact" class="text-gray-400 hover:text-gray-600">
+            <button
+              type="button"
+              @click="clearContact"
+              :disabled="isCompleted"
+              class="text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   stroke-linecap="round"
@@ -123,7 +128,8 @@
                 @input="searchContacts"
                 type="text"
                 placeholder="Search for a contact..."
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+                :disabled="isCompleted"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
               />
               <div class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
                 <svg
@@ -165,7 +171,8 @@
             <button
               type="button"
               @click="toggleAddressEdit"
-              class="text-gray-400 hover:text-gray-600"
+              :disabled="isCompleted"
+              class="text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -206,7 +213,8 @@
               @input="updateAddress(($event.target as HTMLInputElement).value)"
               type="text"
               placeholder="Enter address..."
-              class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+              :disabled="isCompleted"
+              class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
             />
             <div class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
               <svg
@@ -232,7 +240,8 @@
             <button
               type="button"
               @click="toggleAgentDropdown"
-              class="text-gray-400 hover:text-gray-600"
+              :disabled="isCompleted"
+              class="text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -363,7 +372,8 @@
               :value="form.appointmentDate"
               @input="updateDate(($event.target as HTMLInputElement).value)"
               type="datetime-local"
-              class="w-full pl-3 pr-10 pt-3 pb-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+              :disabled="isCompleted"
+              class="w-full pl-3 pr-10 pt-3 pb-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer disabled:bg-gray-100 disabled:cursor-not-allowed"
             />
             <div class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
               <svg
@@ -388,7 +398,8 @@
             <select
               :value="form.status"
               @change="updateStatus(($event.target as HTMLSelectElement).value)"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm appearance-none cursor-pointer"
+              :disabled="isCompleted && form.status !== 'completed'"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 bg-white hover:border-gray-400 transition-colors shadow-sm appearance-none cursor-pointer disabled:bg-gray-100 disabled:cursor-not-allowed"
             >
               <option
                 v-for="option in statusOptions"
@@ -576,6 +587,18 @@ const showAllSelectedAgents = ref(false)
 const isSubmitting = computed(() => appointmentFormStore.loading)
 const searchTimeout = ref<NodeJS.Timeout | null>(null)
 const isEditingAddress = ref(false)
+
+const isCompleted = computed(() => {
+  if (appointmentFormStore.formData.is_cancelled) return false
+
+  if (appointmentFormStore.formData.appointment_date) {
+    const appointmentDate = new Date(appointmentFormStore.formData.appointment_date)
+    const now = new Date()
+    return appointmentDate < now
+  }
+
+  return false
+})
 
 function updateAddress(value: string) {
   appointmentFormStore.updateField('appointment_address', value)

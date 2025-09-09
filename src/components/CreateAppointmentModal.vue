@@ -544,7 +544,6 @@ async function handleSubmit() {
     emit('close')
   } catch (error) {
     console.error('Error creating appointment:', error)
-
     alert(`Error creating appointment: ${error instanceof Error ? error.message : 'Unknown error'}`)
   } finally {
     isSubmitting.value = false

@@ -684,6 +684,63 @@
       </div>
     </div>
   </div>
+
+  <div
+    v-if="showToast"
+    class="fixed top-4 right-4 z-50 max-w-sm w-full bg-white rounded-lg shadow-lg border-l-4 p-4 transform transition-all duration-300 ease-in-out"
+    :class="toastType === 'success' ? 'border-green-500' : 'border-red-500'"
+  >
+    <div class="flex items-center">
+      <div class="flex-shrink-0">
+        <svg
+          v-if="toastType === 'success'"
+          class="w-5 h-5 text-green-500"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M5 13l4 4L19 7"
+          />
+        </svg>
+        <svg
+          v-else
+          class="w-5 h-5 text-red-500"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
+      </div>
+      <div class="ml-3">
+        <p class="text-sm font-medium text-gray-900">{{ toastMessage }}</p>
+      </div>
+      <div class="ml-auto pl-3">
+        <button
+          @click="showToast = false"
+          class="inline-flex text-gray-400 hover:text-gray-600 focus:outline-none"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -713,6 +770,9 @@ const showAppointmentAgentsModal = ref(false)
 const showStatusDropdown = ref(false)
 const selectedAppointment = ref<Appointment | null>(null)
 const currentAppointmentAgents = ref<{ id: string; name: string; themeColor: string }[]>([])
+const showToast = ref(false)
+const toastMessage = ref('')
+const toastType = ref<'success' | 'error'>('success')
 
 const statusOptions = [
   { value: 'all', label: 'All Statuses' },
@@ -843,10 +903,30 @@ function openCreateForm() {
 
 function handleAppointmentCreated() {
   appointmentsStore.fetchAppointments()
+  showSuccessToast('Appointment created successfully!')
 }
 
 function handleAppointmentUpdated() {
   appointmentsStore.fetchAppointments()
+  showSuccessToast('Appointment updated successfully!')
+}
+
+function showSuccessToast(message: string) {
+  toastMessage.value = message
+  toastType.value = 'success'
+  showToast.value = true
+  setTimeout(() => {
+    showToast.value = false
+  }, 3000)
+}
+
+function showErrorToast(message: string) {
+  toastMessage.value = message
+  toastType.value = 'error'
+  showToast.value = true
+  setTimeout(() => {
+    showToast.value = false
+  }, 3000)
 }
 
 function openEditModal(appointment: Appointment) {
