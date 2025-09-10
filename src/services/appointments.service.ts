@@ -2,17 +2,17 @@ export type AirtableRecord<T> = { id: string; fields: T; createdTime: string }
 export type AirtableListRes<T> = { records: AirtableRecord<T>[]; offset?: string }
 
 export interface AppointmentFields {
-  appointment_id: number
+  appointment_id?: number
   appointment_address: string
   appointment_date: string
-  contact_email: string[]
+  contact_email?: string[]
   contact_id: string[]
-  contact_name: string[]
-  contact_phone: number[]
-  contact_surname: string[]
+  contact_name?: string[]
+  contact_phone?: number[]
+  contact_surname?: string[]
   agent_id: string[]
-  agent_name: string[]
-  agent_surname: string[]
+  agent_name?: string[]
+  agent_surname?: string[]
   Status?: 'cancelled' | 'upcoming' | 'completed'
 }
 

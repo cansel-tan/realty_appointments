@@ -6,7 +6,7 @@ import { useAgentsStore } from './agents.store'
 
 export interface Appointment {
   id: string
-  contact: { fullName: string; email: string; phone: string }
+  contact: { id: string; fullName: string; email: string; phone: string }
   address: string
   status: 'cancelled' | 'upcoming' | 'completed'
   dateISO: string

@@ -329,7 +329,7 @@ function getAgentInitials(name: string): string {
 }
 
 function getAgentById(id: string): Agent | undefined {
-  return agentsStore.agentById(id)
+  return agentsStore.agentById(id) || undefined
 }
 
 function searchContacts() {

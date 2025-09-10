@@ -549,18 +549,24 @@ const isCompleted = computed(() => {
   return false
 })
 
-function updateAddress(value: string) {
-  appointmentFormStore.updateField('appointment_address', value)
+function updateAddress(value: string | number | undefined) {
+  if (typeof value === 'string') {
+    appointmentFormStore.updateField('appointment_address', value)
+  }
 }
 
-function updateDate(value: string) {
-  const localDate = new Date(value)
-  const utcISO = localDate.toISOString()
-  appointmentFormStore.updateField('appointment_date', utcISO)
+function updateDate(value: string | undefined) {
+  if (value) {
+    const localDate = new Date(value)
+    const utcISO = localDate.toISOString()
+    appointmentFormStore.updateField('appointment_date', utcISO)
+  }
 }
 
-function updateStatus(value: string) {
-  appointmentFormStore.updateField('is_cancelled', value === 'cancelled')
+function updateStatus(value: string | number | undefined) {
+  if (typeof value === 'string') {
+    appointmentFormStore.updateField('is_cancelled', value === 'cancelled')
+  }
 }
 
 function selectContact(contact: Contact) {
@@ -620,7 +626,7 @@ function getAgentInitials(name: string): string {
 }
 
 function getAgentById(id: string): Agent | undefined {
-  return agentsStore.agentById(id)
+  return agentsStore.agentById(id) || undefined
 }
 
 function searchContacts() {
