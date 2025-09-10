@@ -9,10 +9,8 @@
       leave-to-class="opacity-0"
     >
       <div v-if="show" class="fixed inset-0 z-50 overflow-y-auto" @click="handleBackdropClick">
-        <!-- Backdrop -->
         <div class="fixed inset-0 bg-black bg-opacity-50" />
 
-        <!-- Modal -->
         <div class="flex min-h-full items-center justify-center p-4">
           <Transition
             enter-active-class="transition-all duration-300"
@@ -23,7 +21,6 @@
             leave-to-class="opacity-0 scale-95 translate-y-4"
           >
             <div v-if="show" :class="modalClasses" @click.stop>
-              <!-- Header -->
               <div
                 v-if="$slots.header"
                 class="flex items-center justify-center p-4 border-b border-gray-200 relative"
@@ -31,12 +28,10 @@
                 <slot name="header" />
               </div>
 
-              <!-- Body -->
               <div class="p-6 overflow-y-auto flex-1 min-h-0">
                 <slot />
               </div>
 
-              <!-- Footer -->
               <div v-if="$slots.footer" class="px-6 py-4 border-t border-gray-200">
                 <slot name="footer" />
               </div>

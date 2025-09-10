@@ -28,10 +28,7 @@ export const useContactsStore = defineStore('contacts', () => {
     error.value = null
 
     try {
-      console.log('Fetching contacts...')
-
       const response = await listAirtableContacts()
-      console.log('Contacts response:', response)
 
       contacts.value = response.records.map((record) => ({
         id: record.id,
@@ -39,8 +36,6 @@ export const useContactsStore = defineStore('contacts', () => {
         email: record.fields.contact_email,
         phone: record.fields.contact_phone.toString(),
       }))
-
-      console.log('Contacts loaded:', contacts.value)
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Failed to fetch contacts'
       console.error('Error fetching contacts:', err)

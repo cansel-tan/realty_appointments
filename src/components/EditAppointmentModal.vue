@@ -338,14 +338,14 @@
       </div>
 
       <div v-if="relatedAppointments.length > 0" class="bg-gray-50 rounded-lg p-4">
-        <h3 class="text-sm font-medium text-gray-700 mb-3">Related Appointments</h3>
+        <h3 class="text-sm font-medium text-gray-700 mb-3">Related Appointments:</h3>
         <div class="space-y-2">
           <div
             v-for="appointment in relatedAppointments"
             :key="appointment.id"
-            class="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200"
+            class="bg-white rounded-lg shadow-sm border border-gray-200 p-4"
           >
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 mb-3">
               <svg
                 class="w-4 h-4 text-gray-500"
                 fill="none"
@@ -359,50 +359,57 @@
                   d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0a1 1 0 01-1-1"
                 />
               </svg>
-              <div>
-                <div class="text-sm font-medium">{{ appointment.address }}</div>
-                <div class="flex items-center gap-2 mt-1">
-                  <span
-                    :class="[
-                      'px-2 py-1 rounded-full text-xs font-medium',
-                      {
-                        'bg-red-100 text-red-800': appointment.status === 'cancelled',
-                        'bg-green-100 text-green-800': appointment.status === 'completed',
-                        'bg-pink-100 text-pink-800': appointment.status === 'upcoming',
-                      },
-                    ]"
-                  >
-                    {{ appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1) }}
-                  </span>
-                  <div class="flex items-center text-xs text-gray-600">
-                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    {{ formatAppointmentTime(appointment.dateISO) }}
-                  </div>
-                </div>
-              </div>
+              <div class="text-sm font-medium text-gray-900">{{ appointment.address }}</div>
             </div>
-            <div class="flex items-center gap-1">
-              <div
-                v-for="agent in appointment.agents.slice(0, 3)"
-                :key="agent.id"
-                class="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-medium"
-                :style="{ backgroundColor: agent.themeColor }"
-                :title="agent.name"
-              >
-                {{ getAgentInitials(agent.name) }}
+
+            <div class="flex items-center justify-between">
+              <div class="bg-pink-600 rounded-full h-10 pl-2 pr-3 flex items-center gap-2">
+                <span
+                  :class="[
+                    'bg-white rounded-full h-8 px-2 flex items-center gap-1 text-xs font-semibold',
+                    statusColorClass(appointment.status),
+                  ]"
+                >
+                  <span>{{
+                    appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)
+                  }}</span>
+                  <span v-if="appointment.status === 'upcoming'" class="text-black">
+                    {{ getTimeUntilAppointment(appointment.dateISO) }}
+                  </span>
+                </span>
+
+                <span class="text-white w-7 h-7 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                </span>
+                <span class="text-white text-xs font-medium">
+                  {{ formatAppointmentTime(appointment.dateISO) }}
+                </span>
               </div>
-              <div
-                v-if="appointment.agents.length > 3"
-                class="w-6 h-6 rounded-full bg-gray-300 text-gray-700 flex items-center justify-center text-xs font-medium"
-              >
-                +{{ appointment.agents.length - 3 }}
+
+              <div class="flex items-center gap-1">
+                <div
+                  v-for="agent in appointment.agents.slice(0, 1)"
+                  :key="agent.id"
+                  class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-medium"
+                  :style="{ backgroundColor: agent.themeColor }"
+                  :title="agent.name"
+                >
+                  {{ getAgentInitials(agent.name) }}
+                </div>
+                <div
+                  v-if="appointment.agents.length > 1"
+                  @click="openRelatedAgentsModal(appointment.agents)"
+                  class="w-8 h-8 rounded-full bg-gray-300 text-gray-700 flex items-center justify-center text-xs font-medium cursor-pointer hover:bg-gray-400 transition-colors"
+                >
+                  +{{ appointment.agents.length - 1 }}
+                </div>
               </div>
             </div>
           </div>
@@ -417,6 +424,52 @@
       </div>
     </form>
   </BaseModal>
+
+  <div
+    v-if="showRelatedAgentsModal"
+    class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]"
+    @click="showRelatedAgentsModal = false"
+  >
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4" @click.stop>
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Related Appointment Agents</h3>
+        <button @click="showRelatedAgentsModal = false" class="text-gray-500 hover:text-gray-700">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div
+          v-for="agent in currentRelatedAgents"
+          :key="agent.id"
+          class="w-12 h-12 rounded-full flex items-center justify-center font-medium text-sm"
+          :style="{
+            backgroundColor: agent.themeColor,
+            color:
+              agent.themeColor === '#FDE047' || agent.themeColor === '#FEF3C7'
+                ? '#000000'
+                : '#FFFFFF',
+            boxShadow: '0 2px 4px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06)',
+            border: '1px solid rgba(255,255,255,0.3)',
+          }"
+          :title="agent.name"
+        >
+          {{ getAgentInitials(agent.name) }}
+        </div>
+      </div>
+
+      <div class="mt-4 text-sm text-gray-600">
+        {{ currentRelatedAgents.length }} agent(s) for this appointment
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -425,7 +478,7 @@ import { useAgentsStore } from '@/stores/agents.store'
 import { useAppointmentsStore } from '@/stores/appointments.store'
 import { useAppointmentFormStore } from '@/stores/appointment-form.store'
 import { useContactsStore } from '@/stores/contacts.store'
-import { formatAppointmentTime } from '@/types/appointments'
+import { formatAppointmentTime, getTimeUntilAppointment } from '@/types/appointments'
 import type { Appointment, Contact, Agent } from '@/types/appointments'
 import { BaseInput, BaseSelect, BaseDatePicker, BaseButton, BaseModal } from '@/components/base'
 
@@ -481,6 +534,8 @@ const showAllSelectedAgents = ref(false)
 const isSubmitting = computed(() => appointmentFormStore.loading)
 const searchTimeout = ref<NodeJS.Timeout | null>(null)
 const isEditingAddress = ref(false)
+const showRelatedAgentsModal = ref(false)
+const currentRelatedAgents = ref<{ id: string; name: string; themeColor: string }[]>([])
 
 const isCompleted = computed(() => {
   if (appointmentFormStore.formData.is_cancelled) return false
@@ -687,6 +742,23 @@ watch(
     }
   },
 )
+
+function statusColorClass(status: string): string {
+  switch (status) {
+    case 'cancelled':
+      return 'text-red-600'
+    case 'completed':
+      return 'text-emerald-600'
+    case 'upcoming':
+    default:
+      return 'text-amber-600'
+  }
+}
+
+function openRelatedAgentsModal(agents: { id: string; name: string; themeColor: string }[]) {
+  currentRelatedAgents.value = agents
+  showRelatedAgentsModal.value = true
+}
 
 onMounted(() => {
   agentsStore.fetchAgents()

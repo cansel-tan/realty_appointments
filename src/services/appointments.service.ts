@@ -32,11 +32,9 @@ const BASE_ID = (import.meta.env.VITE_AT_BASE_ID as string) || 'appXn92312312312
 const APPOINTMENTS_TABLE = (import.meta.env.VITE_AT_TABLE as string) || 'Appointments'
 const AGENTS_TABLE = (import.meta.env.VITE_AT_AGENTS_TABLE as string) || 'Agents'
 
-/** Build Airtable filterByFormula */
 function buildFormula(opts: { status?: string; from?: string; to?: string; q?: string }) {
   const parts: string[] = []
   if (opts.status && opts.status !== 'all') {
-    console.log('Status filtering disabled - field name unknown:', opts.status)
   }
   if (opts.from) {
     parts.push(`IS_AFTER({appointment_date}, DATETIME_PARSE("${opts.from}", 'YYYY-MM-DDTHH:mm'))`)
@@ -116,8 +114,6 @@ export async function createAirtableAppointment(fields: AppointmentFields) {
       },
     ],
   }
-
-  console.log('Creating appointment with data:', appointmentData)
 
   const res = await fetch(`${API}/${BASE_ID}/${encodeURIComponent(APPOINTMENTS_TABLE)}`, {
     method: 'POST',

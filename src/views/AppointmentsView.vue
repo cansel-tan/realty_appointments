@@ -113,7 +113,7 @@
               <BaseDatePicker
                 v-model="dateFrom"
                 @change="applyFilters"
-                class="h-14 w-full text-sm pt-4"
+                class="h-14 w-full text-sm pt-4 pb-4"
               />
             </div>
 
@@ -126,35 +126,20 @@
               <BaseDatePicker
                 v-model="dateTo"
                 @change="applyFilters"
-                class="h-14 w-full text-sm pt-4"
+                class="h-14 w-full text-sm pt-4 pb-4"
               />
             </div>
           </div>
         </div>
 
-        <div class="flex items-end w-full sm:w-auto">
-          <BaseInput
-            v-model="searchQuery"
-            @input="applyFilters"
-            type="text"
-            placeholder="Search..."
-            class="h-11 border-r-0 rounded-l-lg text-sm w-full sm:w-[300px] focus:ring-pink-500 focus:border-pink-500 -mr-4 pr-8"
-          />
-          <button
-            @click="applyFilters"
-            class="h-11 w-11 border border-pink-500 sm:h-[43px] rounded-r-lg flex items-center justify-center text-pink-600 hover:bg-pink-600 hover:text-white transition-colors bg-white -ml-4"
-            title="Search"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-          </button>
-        </div>
+        <BaseInput
+          v-model="searchQuery"
+          @input="applyFilters"
+          type="search"
+          placeholder="Search..."
+          :icon="true"
+          class="pt-5 w-full sm:w-[300px] focus:ring-pink-500 focus:border-pink-500"
+        />
       </div>
 
       <div class="border-t border-gray-300 mb-4"></div>
@@ -814,7 +799,6 @@ function getAgentDisplayColor(agent: any, index: number): string {
 function toggleAgentFilter(id: string) {
   if (selectedAgents.value.has(id)) selectedAgents.value.delete(id)
   else selectedAgents.value.add(id)
-  console.log('Selected agents:', Array.from(selectedAgents.value))
   applyFilters()
 }
 
@@ -834,14 +818,6 @@ function selectStatus(value: string) {
   applyFilters()
 }
 function applyFilters() {
-  console.log('Applying filters:', {
-    search: searchQuery.value,
-    status: statusFilter.value,
-    dateFrom: dateFrom.value,
-    dateTo: dateTo.value,
-    selectedAgents: Array.from(selectedAgents.value),
-  })
-
   appointmentsStore.setSearch(searchQuery.value)
   appointmentsStore.setStatus(statusFilter.value)
   appointmentsStore.setDateRange(dateFrom.value || undefined, dateTo.value || undefined)

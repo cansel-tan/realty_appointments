@@ -23,7 +23,6 @@
       </option>
     </select>
 
-    <!-- Custom dropdown arrow -->
     <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
       <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -46,7 +45,6 @@ interface Option {
 }
 
 interface Props {
-  modelValue: string | number
   options: Option[]
   placeholder?: string
   disabled?: boolean
@@ -64,8 +62,9 @@ const props = withDefaults(defineProps<Props>(), {
   variant: 'default',
 })
 
+const modelValue = defineModel<string | number>()
+
 const emit = defineEmits<{
-  'update:modelValue': [value: string | number]
   change: [event: Event]
   blur: [event: FocusEvent]
   focus: [event: FocusEvent]
@@ -99,7 +98,7 @@ const selectClasses = computed(() => {
 
 function handleChange(event: Event) {
   const target = event.target as HTMLSelectElement
-  emit('update:modelValue', target.value)
+  modelValue.value = target.value
   emit('change', event)
 }
 

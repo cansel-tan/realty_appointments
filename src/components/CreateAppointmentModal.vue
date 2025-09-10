@@ -38,29 +38,15 @@
 
     <form @submit.prevent="handleSubmit" class="p-4 space-y-4">
       <div>
-        <div class="flex">
-          <BaseInput
-            v-model="searchQuery"
-            @input="searchContacts"
-            type="search"
-            placeholder="Search"
-            :error="errors.contact"
-            class="flex-1 border-r-0 rounded-l-lg focus:ring-pink-500 focus:border-pink-500 -mr-4 pr-8"
-          />
-          <button
-            type="button"
-            class="px-4 py-3 border border-pink-500 rounded-r-lg flex items-center justify-center text-pink-600 hover:bg-pink-600 hover:text-white transition-colors bg-white -ml-4"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-          </button>
-        </div>
+        <BaseInput
+          v-model="searchQuery"
+          @input="searchContacts"
+          type="search"
+          placeholder="Search"
+          :error="errors.contact"
+          :icon="true"
+          class="w-full focus:ring-pink-500 focus:border-pink-500"
+        />
 
         <div
           v-if="searchResults.length > 0"
@@ -358,12 +344,7 @@ function searchContacts() {
     }
 
     try {
-      console.log('Searching for:', searchQuery.value)
-      console.log('Contacts store contacts:', contactsStore.contacts)
-      console.log('Contacts store loading:', contactsStore.loading)
-
       const filteredContacts = contactsStore.searchContacts(searchQuery.value)
-      console.log('Filtered contacts:', filteredContacts)
       searchResults.value = filteredContacts
     } catch (error) {
       console.error('Error searching contacts:', error)
@@ -469,10 +450,7 @@ async function handleSubmit() {
       agent_id: selectedAgents.value,
     }
 
-    console.log('Creating appointment with data:', appointmentData)
-
     const result = await createAirtableAppointment(appointmentData)
-    console.log('Appointment created successfully:', result)
 
     resetForm()
 

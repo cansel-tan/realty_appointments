@@ -41,8 +41,6 @@ export async function createAirtableContact(fields: ContactFields) {
     ],
   }
 
-  console.log('Creating contact with data:', contactData)
-
   const res = await fetch(`${API}/${BASE_ID}/${encodeURIComponent(CONTACTS_TABLE)}`, {
     method: 'POST',
     headers: {

@@ -23,7 +23,6 @@
 import { computed } from 'vue'
 
 interface Props {
-  modelValue: string
   disabled?: boolean
   required?: boolean
   error?: string
@@ -40,17 +39,17 @@ const props = withDefaults(defineProps<Props>(), {
   variant: 'default',
 })
 
+const modelValue = defineModel<string>()
+
 const emit = defineEmits<{
-  'update:modelValue': [value: string]
   blur: [event: FocusEvent]
   focus: [event: FocusEvent]
 }>()
 
 const formattedValue = computed(() => {
-  if (!props.modelValue) return ''
+  if (!modelValue.value) return ''
 
-  // Convert UTC to local datetime-local format
-  const date = new Date(props.modelValue)
+  const date = new Date(modelValue.value)
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
@@ -89,12 +88,10 @@ const inputClasses = computed(() => {
 function handleInput(event: Event) {
   const target = event.target as HTMLInputElement
   if (target.value) {
-    // Convert local datetime to UTC
     const localDate = new Date(target.value)
-    const utcDate = new Date(localDate.getTime() - localDate.getTimezoneOffset() * 60000)
-    emit('update:modelValue', utcDate.toISOString())
+    modelValue.value = localDate.toISOString()
   } else {
-    emit('update:modelValue', '')
+    modelValue.value = ''
   }
 }
 
