@@ -2,6 +2,9 @@
 
 A modern Vue 3 + TypeScript application for managing real estate appointments with Airtable integration. Built with Composition API, Pinia state management, and Tailwind CSS for a clean, responsive interface.
 
+<img width="718" height="410" alt="image" src="https://github.com/user-attachments/assets/eb19c027-958e-4a90-9ee9-fcbe5521ae3a" />
+
+
 ## Features
 
 - **Appointment Management**: Create, edit, and view real estate appointments
